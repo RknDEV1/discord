@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>animation_profile</key>
+	<string>dynamic</string>
+	<key>asset_catalog</key>
+	<string>Assets.xcassets</string>
+	<key>custom_gui</key>
+	<true/>
+	<key>frame_rate</key>
+	<integer>30</integer>
+	<key>icon_animations</key>
+	<array>
+		<dict>
+			<key>animation</key>
+			<string>pulse</string>
+			<key>duration</key>
+			<real>1.5</real>
+			<key>icon</key>
+			<string>icon.png</string>
+		</dict>
+		<dict>
+			<key>animation</key>
+			<string>breathe</string>
+			<key>duration</key>
+			<real>2.0</real>
+			<key>icon</key>
+			<string>icon@2x.png</string>
+		</dict>
+		<dict>
+			<key>animation</key>
+			<string>spin</string>
+			<key>duration</key>
+			<real>2.5</real>
+			<key>icon</key>
+			<string>icon@3x.png</string>
+		</dict>
+	</array>
+</dict>
+</plist>

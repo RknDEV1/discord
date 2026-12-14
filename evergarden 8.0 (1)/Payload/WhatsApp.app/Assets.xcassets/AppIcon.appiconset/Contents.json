@@ -1,0 +1,39 @@
+{
+  "CFBundleIdentifier": "com.user.injector.xhuit",
+  "UIAppIcons": [
+    {
+      "idiom": "universal",
+      "filename": "icon.png",
+      "size": "1024x1024",
+      "scale": "1x"
+    },
+    {
+      "idiom": "universal",
+      "filename": "icon@2x.png",
+      "size": "1024x1024",
+      "scale": "2x"
+    },
+    {
+      "idiom": "universal",
+      "filename": "icon@3x.png",
+      "size": "1024x1024",
+      "scale": "3x"
+    }
+  ],
+  "assets": {
+    "custom_icons": {
+      "type": "group",
+      "filters": [
+        "custom"
+      ],
+      "filename": "CustomIcons.atl"
+    },
+    "animated_assets": {
+      "type": "group",
+      "filters": [
+        "animated"
+      ],
+      "filename": "AnimatedAssets.atl"
+    }
+  }
+}

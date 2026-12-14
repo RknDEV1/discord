@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+		<string>remote-notification</string>
+	</array>
+	<key>WAXnimation</key>
+	<true/>
+	<key>WAXustomGUI</key>
+	<true/>
+	<key>apple-app-site-association</key>
+	<string>frontend</string>
+	<key>get-task-allow</key>
+	<true/>
+</dict>
+</plist>
