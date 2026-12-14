@@ -49,6 +49,22 @@ extension Color {
             opacity: alpha
         )
     }
+
+    /// 0xRRGGBB value used by the dope accent picker.
+    var dopeHex: Int {
+        let ui = UIColor(self)
+        var red: CGFloat = 1
+        var green: CGFloat = 0.58
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 1
+        guard ui.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else {
+            return 0xFF9500
+        }
+        let r = Int((max(0, min(1, red)) * 255).rounded())
+        let g = Int((max(0, min(1, green)) * 255).rounded())
+        let b = Int((max(0, min(1, blue)) * 255).rounded())
+        return (r << 16) | (g << 8) | b
+    }
 }
 
 struct CardBackground: ViewModifier {

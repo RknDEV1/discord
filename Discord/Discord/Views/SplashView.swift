@@ -21,16 +21,42 @@ struct SplashView: View {
                         .stroke(Color.white.opacity(0.08), lineWidth: 4)
                         .frame(width: 120, height: 120)
 
+                    // ASRoundProgressView-style ring, now with the injector's
+                    // specular gradient sweep.
                     Circle()
                         .trim(from: 0, to: progress)
                         .stroke(
-                            Theme.orange,
+                            AngularGradient(
+                                colors: [
+                                    Theme.orange.opacity(0.25),
+                                    Theme.orange,
+                                    Color.white.opacity(0.92),
+                                    Theme.orange
+                                ],
+                                center: .center
+                            ),
                             style: StrokeStyle(lineWidth: 4, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
                         .frame(width: 120, height: 120)
+                        .shadow(color: Theme.orange.opacity(0.55), radius: 9)
 
                     AppTile(size: 84, letter: "D")
+                        .overlay(
+                            Circle()
+                                .trim(from: 0, to: 0.22)
+                                .stroke(
+                                    LinearGradient(
+                                        colors: [Color.white.opacity(0.75), Color.clear],
+                                        startPoint: .top,
+                                        endPoint: .bottom
+                                    ),
+                                    style: StrokeStyle(lineWidth: 1.5, lineCap: .round)
+                                )
+                                .rotationEffect(.degrees(-45))
+                                .padding(2)
+                                .allowsHitTesting(false)
+                        )
                 }
 
                 Text("evergarden")
@@ -75,12 +101,8 @@ struct SplashView: View {
                                 .foregroundStyle(Color.white.opacity(0.35))
                         }
                         .padding(14)
-                        .background(
-                            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                                .fill(Color.white.opacity(0.06))
-                        )
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MTGlassButtonStyle(radius: Theme.cardRadius, tint: Theme.orange))
 
                     HStack(spacing: 8) {
                         ProgressView()
@@ -101,6 +123,7 @@ struct SplashView: View {
                 progress = 0.8
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                MTHaptics.success()
                 onFinished()
             }
         }
@@ -151,9 +174,6 @@ struct SplashView: View {
             }
         }
         .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                .fill(Color.white.opacity(0.06))
-        )
+        .dopeGlass(radius: Theme.cardRadius, tint: Theme.orange)
     }
 }
