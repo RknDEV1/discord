@@ -391,7 +391,7 @@ private struct DopeFunctionsView: View {
                     }
                 }
 
-                Text("evergarden \(state.version)")
+                Text("de xit \(state.version)")
                     .font(.system(size: 9))
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.bottom, 8)
@@ -586,7 +586,7 @@ private struct DopeMatchesView: View {
                     }
                 }
 
-                Text("evergarden \(state.version)")
+                Text("de xit \(state.version)")
                     .font(.system(size: 9))
                     .foregroundStyle(Theme.textSecondary)
                     .padding(.bottom, 8)
@@ -804,7 +804,7 @@ private struct DopeInfoView: View {
                 HStack(spacing: 13) {
                     MTAvatarMedallion(size: 58, accent: accent)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("evergarden")
+                        Text("de xit")
                             .font(.system(size: 25, weight: .heavy, design: .rounded))
                         Text(state.deviceModel)
                             .font(.system(size: 10))
@@ -1048,10 +1048,10 @@ private struct DopeBannerPicker: View {
     @Environment(\.dismiss) private var dismiss
 
     private let options = [
-        ("dope1black.gif", "Evergarden - Black"),
-        ("dope2white.gif", "Evergarden - White"),
+        ("dope1black.gif", "de xit - Black"),
+        ("dope2white.gif", "de xit - White"),
         ("eyesbanner.gif", "Eyes Banner"),
-        ("evergarden2.gif", "Evergarden 8.0"),
+        ("evergarden2.gif", "de xit 8.0"),
         ("bkebe.gif", "Banner animado")
     ]
 
@@ -1128,7 +1128,7 @@ private struct DopeLoginGate: View {
             VStack(spacing: 16) {
                 AppTile(size: 62, letter: "D")
 
-                Text("evergarden")
+                Text("de xit")
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .foregroundStyle(.primary)
 
