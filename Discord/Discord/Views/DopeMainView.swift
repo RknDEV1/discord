@@ -24,6 +24,9 @@ struct DopeMainView: View {
     @State private var hudRemoving = false
     @State private var hudVisible = false
     @State private var hudToken = 0
+    @State private var hudWatchdog: Task<Void, Never>?
+    @State private var pendingPatch: PendingPatch?
+    @State private var patchResult: PatchResult?
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -38,7 +41,6 @@ struct DopeMainView: View {
                 switch tab {
                 case .functions: DopeFunctionsView(banner: $banner)
                 case .matches: DopeMatchesView()
-                case .files: DopeFilesView()
                 case .info: DopeInfoView(banner: $banner, showBannerPicker: $showBannerPicker)
                 }
             }
@@ -73,9 +75,27 @@ struct DopeMainView: View {
             if hudVisible, let name = hudName {
                 DopeProcessDialog(
                     name: name,
-                    removing: hudRemoving
+                    removing: hudRemoving,
+                    onDismiss: { dismissHUD() }
                 )
                 .id(hudToken)
+                .transition(.opacity)
+            }
+        }
+        .overlay {
+            if let patchResult {
+                MTGlassAlert(
+                    symbol: patchResult.ok ? "checkmark" : "xmark",
+                    title: patchResult.title,
+                    message: patchResult.body,
+                    tint: patchResult.ok ? Theme.green : Theme.red,
+                    okTitle: "OK",
+                    onOK: {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            self.patchResult = nil
+                        }
+                    }
+                )
                 .transition(.opacity)
             }
         }
@@ -88,19 +108,108 @@ struct DopeMainView: View {
                 hudToken += 1
                 hudName = FreeFireCatalog.product(id: id).map { t($0.titleKey) } ?? id
                 hudRemoving = patches.busyAction == "restore"
+                if let product = FreeFireCatalog.product(id: id) {
+                    pendingPatch = PendingPatch(
+                        product: product,
+                        applying: patches.busyAction != "restore"
+                    )
+                } else {
+                    pendingPatch = nil
+                }
                 withAnimation(.easeOut(duration: 0.16)) {
                     hudVisible = true
                 }
+                startHUDWatchdog()
             } else {
+                hudWatchdog?.cancel()
+                hudWatchdog = nil
+                let completed = pendingPatch
+                let token = hudToken
                 // The injector keeps its process dialog on screen for a beat so
-                // a fast apply still reads as a completed operation.
+                // a fast apply still reads as a completed operation. The result
+                // alert is shown only now, after the real work has finished.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
-                    guard patches.busyProductID == nil else { return }
+                    guard token == hudToken, patches.busyProductID == nil else { return }
                     withAnimation(.easeIn(duration: 0.2)) {
                         hudVisible = false
                     }
+                    pendingPatch = nil
+                    if let completed {
+                        showResult(for: completed)
+                    }
                 }
             }
+        }
+    }
+
+    /// A screenshot-free progress dialog must never trap the shell: the user can
+    /// hide it at any time, and the watchdog hides it after 45 s if the pairing
+    /// tunnel is still blocked. The patch task keeps running either way.
+    private func dismissHUD() {
+        hudWatchdog?.cancel()
+        hudWatchdog = nil
+        withAnimation(.easeOut(duration: 0.2)) {
+            hudVisible = false
+        }
+        if patches.busyProductID != nil {
+            toasts.show(.info(
+                "Operação em andamento",
+                "A injeção continua em segundo plano."
+            ))
+        }
+    }
+
+    private func startHUDWatchdog() {
+        hudWatchdog?.cancel()
+        let token = hudToken
+        hudWatchdog = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 45_000_000_000)
+            guard !Task.isCancelled, hudToken == token, patches.busyProductID != nil else {
+                return
+            }
+            withAnimation(.easeOut(duration: 0.2)) {
+                hudVisible = false
+            }
+            toasts.show(.info(
+                "Ainda processando",
+                "A injeção continua em segundo plano."
+            ))
+        }
+    }
+
+    private func showResult(for pending: PendingPatch) {
+        let title = t(pending.product.titleKey)
+        let status = patches.status(for: pending.product)
+        let matches = pending.applying ? status.isLoaded : !status.isLoaded
+        let ok = patches.lastError == nil && matches
+
+        let result: PatchResult
+        if ok {
+            result = PatchResult(
+                title: pending.applying ? DS.injected : DS.removed,
+                body: pending.applying
+                    ? "\(title) foi injetada."
+                    : "\(title) foi removida.",
+                ok: true
+            )
+        } else {
+            let error: String
+            if case .unavailable(let message) = status {
+                error = message
+            } else if let last = patches.lastError {
+                error = last
+            } else {
+                error = "Não foi possível concluir a operação."
+            }
+            result = PatchResult(
+                title: "Falha na operação",
+                body: error.count > 240 ? String(error.prefix(239)) + "…" : error,
+                ok: false
+            )
+        }
+
+        withAnimation(.easeOut(duration: 0.18)) {
+            patchResult = result
         }
     }
 
@@ -125,6 +234,19 @@ struct DopeMainView: View {
                 }
             }
     }
+}
+
+// MARK: - Patch completion (shown only after the engine really finishes)
+
+private struct PendingPatch {
+    let product: PatchProduct
+    let applying: Bool
+}
+
+private struct PatchResult: Equatable {
+    let title: String
+    let body: String
+    let ok: Bool
 }
 
 // MARK: - Exact dope literals
@@ -200,11 +322,9 @@ private struct DopeSectionLabel: View {
 private struct DopeFunctionsView: View {
     @EnvironmentObject private var state: AppState
     @EnvironmentObject private var patches: PatchController
-    @Environment(\.t) private var t
     @Binding var banner: String
 
     @State private var mode = 0
-    @State private var result: (title: String, body: String, ok: Bool)?
     @AppStorage("dope.accentHex") private var accentHex: Int = 0xFF9500
 
     private var accent: Color { Color(hex: UInt32(accentHex)) }
@@ -266,13 +386,8 @@ private struct DopeFunctionsView: View {
                             tint: accent
                         ) { enabled in
                             state.setPatch(product, enabled: enabled)
-                            let label = t(product.titleKey)
-                            withAnimation(.easeOut(duration: 0.18)) {
-                                result = enabled
-                                    ? (title: DS.injected, body: "\(label) foi injetada.", ok: true)
-                                    : (title: DS.removed, body: "\(label) foi removida.", ok: false)
-                            }
                         }
+                        .disabled(patches.isBusy)
                     }
                 }
 
@@ -283,23 +398,6 @@ private struct DopeFunctionsView: View {
             }
             .padding(.horizontal, 14)
             .padding(.top, 10)
-        }
-        .overlay {
-            if let result {
-                MTGlassAlert(
-                    symbol: result.ok ? "checkmark" : "xmark",
-                    title: result.title,
-                    message: result.body,
-                    tint: result.ok ? Theme.green : Theme.red,
-                    okTitle: "OK",
-                    onOK: {
-                        withAnimation(.easeOut(duration: 0.18)) {
-                            self.result = nil
-                        }
-                    }
-                )
-                .transition(.opacity)
-            }
         }
     }
 }
@@ -406,13 +504,7 @@ private struct DopeMatchesView: View {
     }
 }
 
-// MARK: - Files page (app containers)
-
-/// Mirrors the 3105 Files tab: every readable app container, a search field,
-/// and the in-place file manager once a container is selected.
-private struct DopeFilesView: View {
-    @EnvironmentObject private var state: AppState
-    @EnvironmentObject private var patches: PatchController
+@EnvironmentObject private var patches: PatchController
     @Environment(\.t) private var t
 
     @State private var query = ""
@@ -1242,6 +1334,7 @@ private struct DopeLoginGate: View {
 private struct DopeProcessDialog: View {
     let name: String
     var removing: Bool = false
+    var onDismiss: (() -> Void)? = nil
 
     @State private var step = 0
     @State private var timer: Timer?
@@ -1349,6 +1442,7 @@ private struct DopeProcessDialog: View {
         .onDisappear {
             timer?.invalidate()
             timer = nil
+            onDismiss?()
         }
     }
 }

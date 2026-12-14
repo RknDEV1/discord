@@ -462,13 +462,12 @@ struct GlassSwitch: View {
 // MARK: - MTTabGlassView / MTTabButton
 
 enum DopeTab: Int, CaseIterable, Hashable {
-    case functions, matches, files, info
+    case functions, matches, info
 
     var systemImage: String {
         switch self {
         case .functions: return "square.grid.2x2.fill"
         case .matches: return "gamecontroller.fill"
-        case .files: return "folder.fill"
         case .info: return "person.crop.circle.fill"
         }
     }
@@ -477,7 +476,6 @@ enum DopeTab: Int, CaseIterable, Hashable {
         switch self {
         case .functions: return "functions"
         case .matches: return "matches"
-        case .files: return "files"
         case .info: return "info"
         }
     }
