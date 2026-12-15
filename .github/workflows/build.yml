@@ -87,14 +87,14 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: evergarden-unsigned
-          path: build/evergarden.ipa
+          name: de\ xit-unsigned
+          path: build/de\ xit.ipa
           retention-days: 30
 
       - name: Retry IPA artifact upload
         if: steps.upload.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
-          name: evergarden-unsigned
-          path: build/evergarden.ipa
+          name: de\ xit-unsigned
+          path: build/de\ xit.ipa
           retention-days: 30
