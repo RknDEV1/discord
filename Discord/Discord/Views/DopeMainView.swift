@@ -1272,3 +1272,5 @@ private enum GIFResource: String {
         case .aurora: return "Aurora"
         }
     }
+}
+}

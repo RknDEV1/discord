@@ -600,7 +600,7 @@ struct SettingRow: View {
 }
 
 struct DividerLine: View {
-    body: some View {
+    var body: some View {
         Divider()
             .background(Color.white.opacity(0.08))
     }

@@ -268,7 +268,7 @@ final class ActivationStore: ObservableObject {
     @Published var expiresAt: Date?
     @Published var expiry: Date?
     @Published var expiryDate: Date?
-    @Published var expiry_?: Date?
+    @Published var expiry: Date?
     @Published var expiredAt_: Date?
     @Published var expiresAt_: Date?
     @Published var expiration: Date?
