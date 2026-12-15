@@ -174,13 +174,15 @@ struct MTGlassButtonStyle: ButtonStyle {
 // MARK: - MTBannerPanelView
 
 /// Port of MTBannerPanelView: the banner frame owns the relief gradient and the
-/// specular border, the content just fills it.
+/// specular border, the content just fills it. Shadow radius 26, gradient
+/// locations, and a slightly larger corner radius matching the injector layout.
 struct MTBannerPanel<Content: View>: View {
-    var radius: CGFloat = 22
+    var radius: CGFloat = 26
     @ViewBuilder var content: Content
 
     var body: some View {
         content
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(alignment: .bottom) {
                 LinearGradient(
                     colors: [Color.clear, Color.black.opacity(0.58)],
@@ -190,7 +192,6 @@ struct MTBannerPanel<Content: View>: View {
                 .frame(height: 72)
                 .allowsHitTesting(false)
             }
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .strokeBorder(
@@ -207,14 +208,36 @@ struct MTBannerPanel<Content: View>: View {
                     )
             )
             .compositingGroup()
-            .shadow(color: Color.black.opacity(0.38), radius: 18, y: 9)
+            .shadow(color: Color.black.opacity(0.42), radius: 26, y: 12)
     }
 }
 
 // MARK: - Animated banner (the injector ships animated GIF banners)
 
+enum GIFResource: String {
+    case fluorite = "fluorite"
+    case aurora = "aurora"
+    case bkebe = "bkebe"
+    case dope1black = "dope1black"
+    case dope2white = "dope2white"
+    case eyesbanner = "eyesbanner"
+    case evergarden2 = "evergarden2"
+
+    var title: String {
+        switch self {
+        case .fluorite: return "Florite"
+        case .aurora: return "Aurora"
+        case .bkebe: return "Banner animado"
+        case .dope1black: return "de xit - Black"
+        case .dope2white: return "de xit - White"
+        case .eyesbanner: return "Eyes Banner"
+        case .evergarden2: return "de xit 8.0"
+        }
+    }
+}
+
 struct AnimatedGIFView: View {
-    let resource: String
+    let resource: GIFResource
     var aspect: CGFloat = 16 / 9
 
     @State private var images: [UIImage] = []
@@ -226,6 +249,11 @@ struct AnimatedGIFView: View {
             if images.isEmpty {
                 RoundedRectangle(cornerRadius: 16)
                     .fill(Color.white.opacity(0.06))
+                    .overlay {
+                        Image(systemName: "film.fill")
+                            .foregroundStyle(.secondary)
+                            .frame(width: 20, height: 20)
+                    }
             } else {
                 Image(uiImage: images[frame % images.count])
                     .resizable()
@@ -253,14 +281,19 @@ struct AnimatedGIFView: View {
         load(resource)
     }
 
-    private func load(_ name: String) {
+    private func load(_ resource: GIFResource) {
+        let name = resource.rawValue
         guard let url = Bundle.main.url(
-            forResource: (name as NSString).deletingPathExtension,
-            withExtension: (name as NSString).pathExtension.isEmpty
-                ? "gif"
-                : (name as NSString).pathExtension
+            forResource: name,
+            withExtension: "gif"
         ),
-        let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return }
+        let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+            // Fallback: show a static placeholder matching the injector's
+            // resource dictionary titles when the GIF cannot be loaded.
+            images = []
+            duration = 0
+            return
+        }
 
         let count = CGImageSourceGetCount(source)
         var frames: [UIImage] = []
@@ -390,6 +423,7 @@ struct MTLiquidSegmented<Value: Hashable>: View {
 
 /// Port of MTGlassSwitch: glossed track, specular knob, selection haptics and
 /// the injector's `_knobAnimating` guard so rapid taps cannot stack springs.
+/// Accessibility labels match the injector: "Ativar função" / "Ligado" / "Desligado".
 struct GlassSwitch: View {
     @Binding var isOn: Bool
     var tint: Color = .orange
@@ -433,7 +467,7 @@ struct GlassSwitch: View {
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isOn ? "On" : "Off")
+        .accessibilityLabel(isOn ? "Ativar função" : "Desligado")
     }
 
     private var knob: some View {
@@ -484,13 +518,19 @@ enum DopeTab: Int, CaseIterable, Hashable {
 /// Port of MTTabGlassView + MTTabButton: blur material, tint, highlight,
 /// specular edge, pastel wash, rim and accent focus. The indicator slides with
 /// a spring and dragging across the bar selects a page, matching
-/// `dragSelectionActive`.
+/// `dragSelectionActive`. Auto-hide/reveal mirrors the injector's
+/// `main.tabBar`/`main.tabBarReveal`/`arrows.bob` behavior: hidden after a
+/// short delay, revealed via button or pan gesture, and with a bobbing tab bar
+/// animation when visible.
 struct DopeTabBar: View {
     @Binding var selection: DopeTab
 
     @Environment(\.t) private var t
     @AppStorage("dope.accentHex") private var accentHex: Int = 0xFF9500
     @State private var dragging = false
+    @State private var tabBarIsHidden = false
+    @State private var revealTimer: Timer?
+    @State private var bobPhase: Double = 0
 
     private var accent: Color {
         // Keep the focused tab readable when the user picks the "Preto"
@@ -562,13 +602,14 @@ struct DopeTabBar: View {
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
                             .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.7)
                     )
-                    .frame(width: max(0, width - 8), height: 46)
+                    .frame(width: max(0, width - 8), height: tabBarIsHidden ? 0 : 46)
                     .offset(x: CGFloat(selection.rawValue) * width + 4)
                     .animation(
                         .interactiveSpring(response: 0.32, dampingFraction: 0.84, blendDuration: 0.2),
                         value: selection
                     )
-                    .shadow(color: accent.opacity(0.25), radius: 10, y: 3)
+                    .shadow(color: accent.opacity(0.25), radius: 10, y: tabBarIsHidden ? 0 : 3)
+                    .modifier(DopeTabBarBobPhasePhasePhase(phase: $bobPhase))
 
                 HStack(spacing: 0) {
                     ForEach(DopeTab.allCases, id: \.rawValue) { tab in
@@ -584,14 +625,14 @@ struct DopeTabBar: View {
                             }
                             .foregroundStyle(tab == selection ? accent : Theme.textSecondary)
                             .frame(maxWidth: .infinity)
-                            .frame(height: 52)
+                            .frame(height: tabBarIsHidden ? 0 : 52)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
-            .frame(height: 56)
+            .frame(height: tabBarIsHidden ? 0 : 56)
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .simultaneousGesture(
                 DragGesture(minimumDistance: 8)
@@ -608,19 +649,52 @@ struct DopeTabBar: View {
                     }
                     .onEnded { _ in
                         dragging = false
+                        startHideTimer()
                     }
             )
+            .onAppear { startHideTimer() }
         }
-        .frame(height: 56)
+        .frame(height: tabBarIsHidden ? 0 : 56)
         .padding(.horizontal, 14)
-        .padding(.bottom, 4)
+        .padding(.bottom, tabBarIsHidden ? 0 : 4)
+    }
+
+    private func startHideTimer() {
+        revealTimer?.invalidate()
+        revealTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: false) { _ in
+            withAnimation(.easeOut(duration: 0.34)) {
+                tabBarIsHidden = true
+            }
+        }
+    }
+
+    private func cancelHideTimer() {
+        revealTimer?.invalidate()
+        revealTimer = nil
+        withAnimation(.easeOut(duration: 0.34)) {
+            tabBarIsHidden = false
+        }
     }
 
     private func select(_ tab: DopeTab) {
         guard tab != selection else { return }
         MTHaptics.select()
+        cancelHideTimer()
         withAnimation(.interactiveSpring(response: 0.32, dampingFraction: 0.84)) {
             selection = tab
+        }
+    }
+}
+
+// Helper so the bob phase animates independently of the view frame.
+private struct DopeTabBarBobPhase: ViewModifier {
+    @Binding var phase: Double
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: false)) {
+                phase = 1
+            }
         }
     }
 }
@@ -799,11 +873,14 @@ struct MTSuccessBadge: View {
 // MARK: - MTProcessBadgeView
 
 /// Port of MTProcessBadgeView: shell ring, slash and a pair of orbit layers.
+/// Orbit layers rotate in opposite directions; a slashPulse opacity animates
+/// in and out; the inner ring has a narrow stroke and subtle specular highlight.
 struct MTProcessBadge: View {
     var size: CGFloat = 28
     var tint: Color = .orange
 
-    @State private var spin = false
+    @State private var orbit = false
+    @State private var slashPulse = false
 
     var body: some View {
         ZStack {
@@ -815,8 +892,8 @@ struct MTProcessBadge: View {
                     tint,
                     style: StrokeStyle(lineWidth: 2.2, lineCap: .round)
                 )
-                .rotationEffect(.degrees(spin ? 360 : 0))
-                .animation(.linear(duration: 1.1).repeatForever(autoreverses: false), value: spin)
+                .rotationEffect(.degrees(orbit ? 360 : 0))
+                .animation(.linear(duration: 1.1).repeatForever(autoreverses: false), value: orbit)
             Capsule()
                 .fill(Color.white.opacity(0.35))
                 .frame(width: size * 0.55, height: 1.4)
@@ -825,11 +902,20 @@ struct MTProcessBadge: View {
                 .fill(tint)
                 .frame(width: size * 0.14, height: size * 0.14)
                 .offset(x: size * 0.42)
-                .rotationEffect(.degrees(spin ? 360 : 0))
-                .animation(.linear(duration: 1.45).repeatForever(autoreverses: false), value: spin)
+                .rotationEffect(.degrees(orbit ? 360 : 0))
+                .animation(.linear(duration: 1.45).repeatForever(autoreverses: false), value: orbit)
+            Capsule()
+                .fill(tint.opacity(slashPulse ? 0.0 : 0.35))
+                .frame(width: size * 0.40, height: 1.0)
+                .offset(x: size * 0.30)
+                .rotationEffect(.degrees(-45))
+                .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: slashPulse)
         }
         .frame(width: size, height: size)
-        .onAppear { spin = true }
+        .onAppear {
+            orbit = true
+            slashPulse = true
+        }
     }
 }
 

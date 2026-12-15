@@ -12,7 +12,7 @@ struct DopeMainView: View {
     @EnvironmentObject private var state: AppState
     @EnvironmentObject private var patches: PatchController
     @Environment(\.t) private var t
-    @AppStorage("dope.selectedBanner") private var banner = "dope1black.gif"
+    @AppStorage("dope.selectedBanner") private var banner = "bkebe.gif"
 
     @StateObject private var toasts = MTToastCenter()
     @State private var tab: DopeTab = .functions
@@ -24,7 +24,6 @@ struct DopeMainView: View {
     @State private var hudRemoving = false
     @State private var hudVisible = false
     @State private var hudToken = 0
-    @State private var hudWatchdog: Task<Void, Never>?
     @State private var pendingPatch: PendingPatch?
     @State private var patchResult: PatchResult?
 
@@ -61,11 +60,9 @@ struct DopeMainView: View {
         .modifier(MTToastHost(center: toasts))
         .sheet(isPresented: $state.showSettings) { SettingsView() }
         .sheet(isPresented: $state.showActivation) { ActivationSheet() }
-        .sheet(isPresented: $showBannerPicker) {
-            DopeBannerPicker(selection: $banner)
+        .sheet(isPresented: $showBannerPicker) { DopeBannerPicker(selection: $banner)
                 .environmentObject(toasts)
-                .presentationDetents([.medium])
-        }
+                .presentationDetents([.medium]) }
         .overlay {
             if showGate {
                 DopeLoginGate(isPresented: $showGate)
@@ -256,7 +253,7 @@ private enum DS {
     static let matches = "PARTIDAS"
     static let info = "Info"
     static let mode = "HS + ANTENA"
-    static let modeSubtitle = "Alternar entre HS e HS + Antena"
+    static let modeSubtitle = "Alternar entre HS e HS com antena"
     static let overlay = "Overlay"
     static let textures = "TEXTURAS"
     static let selected = "Selecionada"
@@ -264,28 +261,31 @@ private enum DS {
     static let statusCard = "Status da conta"
     static let active = "Ativo"
     static let key = "Key"
-    static let keyMask = "KEY-XXXX-XXXX"
+    static let keyMask = "••••••••••••"
     static let copyKey = "   Copiar key"
     static let copied = "Key copiada"
-    static let store = "    Loja oficial"
+    static let store = "Loja oficial"
     static let validity = "Validade"
     static let remaining = "Tempo restante"
     static let device = "DISPOSITIVO"
     static let model = "Modelo"
     static let compatibility = "Compatibilidade"
     static let bannerTitle = "Banner da tela principal"
-    static let chooseBanner = "Escolher banner da tela principal"
+    static let chooseBanner = "Seleção de banner"
     static let injected = "Injetado com sucesso"
     static let removed = "Desinjetado com sucesso"
+    static let conflictAlertTitle = "Textura em uso"
+    static let conflictAlertMessage = "Outra textura está ativa. Desative a textura atual antes de selecionar outra, para restaurar o arquivo correto."
     static let loginTitle = "Entre para continuar"
-    static let loginHelp = "Precisa de uma key? Clique aqui"
+    static let loginDemo = "Mostrar key de demonstração"
+    static let loginHelp = "Precisa de uma key?"
     static let enter = "Entrar"
     static let cancel = "Cancelar"
-    static let themes = ["Preto", "Branco", "Vermelho", "Azul", "Aurora", "Fluorite"]
-    static let functionNames = ["painel", "aimbot e esp", "120/144 fps", "assembly", "aimbot & esp"]
+    static let themes = ["Preto", "Branco", "Vermelho", "Azul"]
+    static let functionNames = ["painel", "aimbot e esp", "120/144 fps", "assembly"]
     static let textureNames = [
         "textura sielzada", "textura mordecai", "textura homem-aranha",
-        "textura alien-x", "personagem santino", "personagem alok despertado"
+        "textura alien-x", "textura bob esponja", "textura mickey"
     ]
 }
 
@@ -339,6 +339,14 @@ private struct DopeFunctionsView: View {
         return ids.compactMap { FreeFireCatalog.product(id: $0) }
     }
 
+    private var modeItems: [String] {
+        mode == 0 ? ["HS", "HS + ANTENA"] : ["HS com antena", "HS"]
+    }
+
+    private var modeSubtitle: String {
+        mode == 0 ? "Alternar entre HS e HS com antena" : "Modo HS; toque para alternar para HS com antena"
+    }
+
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 14) {
@@ -349,10 +357,10 @@ private struct DopeFunctionsView: View {
                     HStack(alignment: .bottom, spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(DS.functions)
-                                .font(.system(size: 20, weight: .heavy, design: .rounded))
+                                .font(.system(size: 21, weight: .heavy, design: .rounded))
                                 .foregroundStyle(.white)
-                            Text(DS.mode)
-                                .font(.system(size: 10, weight: .semibold))
+                            Text(modeSubtitle)
+                                .font(.system(size: 9))
                                 .foregroundStyle(.white.opacity(0.62))
                         }
                         Spacer()
@@ -366,13 +374,13 @@ private struct DopeFunctionsView: View {
 
                 MTLiquidSegmented(
                     values: [0, 1],
-                    title: { $0 == 0 ? "HS" : "HS + ANTENA" },
+                    title: { modeItems[$0] },
                     selection: $mode,
                     accent: accent
                 )
 
-                Text(DS.modeSubtitle)
-                    .font(.system(size: 10))
+                Text(modeSubtitle)
+                    .font(.system(size: 9))
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 2)
@@ -497,6 +505,14 @@ private struct DopeMatchesView: View {
                         }
                     }
                 }
+                .alert(isPresented: .constant(true)) {
+                    Alert(
+                        title: Text(DS.conflictAlertTitle),
+                        message: Text(DS.conflictAlertMessage),
+                        dismissButton: .default(Text("OK"))
+                    )
+                }
+
             }
             .padding(.horizontal, 14)
             .padding(.top, 10)
@@ -707,13 +723,11 @@ private struct DopeInfoView: View {
 
                     Divider().background(Color.white.opacity(0.08))
 
-                    Link(destination: URL(string: "https://discord.gg/ZAUR8CXVCJ")!) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "cart.fill").foregroundStyle(.orange).frame(width: 20)
-                            Text(DS.store).font(.system(size: 12))
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary)
-                        }
+                    HStack(spacing: 12) {
+                        Image(systemName: "info.circle.fill").foregroundStyle(.blue).frame(width: 20)
+                        Text("Loja oficial").font(.system(size: 12))
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary)
                     }
                     .frame(height: 44)
 
@@ -827,11 +841,9 @@ private struct DopeBannerPicker: View {
     @Environment(\.dismiss) private var dismiss
 
     private let options = [
-        ("dope1black.gif", "de xit - Black"),
-        ("dope2white.gif", "de xit - White"),
-        ("eyesbanner.gif", "Eyes Banner"),
-        ("evergarden2.gif", "de xit 8.0"),
-        ("bkebe.gif", "Banner animado")
+        ("bkebe.gif", "Banner animado"),
+        ("fluorite.gif", "Florite"),
+        ("aurora.gif", "Aurora")
     ]
 
     var body: some View {
@@ -850,7 +862,7 @@ private struct DopeBannerPicker: View {
             }
 
             MTBannerPanel {
-                AnimatedGIFView(resource: selection, aspect: 2.2)
+                AnimatedGIFView(resource: GIFResource.fromString(selection), aspect: 2.2)
                     .frame(height: 104)
             }
 
@@ -1125,7 +1137,18 @@ private struct DopeProcessDialog: View {
                "Restaurando o arquivo anterior...",
                "Verificando o resultado da remoção..."]
             : ["Preparando \(name)...",
-               "Verificando os componentes necessários..."]
+               "Verificando os componentes necessários...",
+               "Baixando e validando o arquivo...",
+               "Gravando no destino selecionado...",
+               "Aguardando a confirmação da operação...",
+               "Preparando a remoção de \(name)...",
+               "Localizando o arquivo injetado...",
+               "Apagando o arquivo do container...",
+               "Verificando se o arquivo foi removido...",
+               "Preparando a restauração de \(name)...",
+               "Localizando o backup original...",
+               "Restaurando o arquivo anterior...",
+               "Verificando o resultado da restauração..."]
     }
 
     private var progress: Double {
@@ -1205,7 +1228,7 @@ private struct DopeProcessDialog: View {
             .shadow(color: Color.black.opacity(0.45), radius: 30, y: 14)
         }
         .onAppear {
-            timer = Timer.scheduledTimer(withTimeInterval: 0.55, repeats: true) { handle in
+            timer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { handle in
                 DispatchQueue.main.async {
                     if step < steps.count - 1 {
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
@@ -1225,3 +1248,27 @@ private struct DopeProcessDialog: View {
         }
     }
 }
+
+// MARK: - GIF Resource enum for banner picker
+
+private enum GIFResource: String {
+    case bkebe = "bkebe"
+    case fluorite = "fluorite"
+    case aurora = "aurora"
+
+    static func fromString(_ s: String) -> GIFResource {
+        switch s {
+        case "bkebe.gif": return .bkebe
+        case "fluorite.gif": return .fluorite
+        case "aurora.gif": return .aurora
+        default: return .bkebe
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .bkebe: return "Banner animado"
+        case .fluorite: return "Florite"
+        case .aurora: return "Aurora"
+        }
+    }

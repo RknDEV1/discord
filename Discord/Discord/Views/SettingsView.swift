@@ -25,7 +25,7 @@ struct SettingsView: View {
                     pairingCard
                     remoteCard
                     verifiedCard
-                    socialCard
+                    creditsCard
                 }
                 .padding(Theme.pageInset)
                 .padding(.bottom, 20)
@@ -86,7 +86,7 @@ struct SettingsView: View {
             AppTile(size: 44)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("evergarden")
+                Text(t("settings.version.appName"))
                     .font(.system(size: 16, weight: .bold))
                 Text("v\(state.version)")
                     .font(.system(size: 12, weight: .medium))
@@ -476,6 +476,62 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Credits
+
+    private var creditsCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionHeader(title: t("settings.credits.title"))
+
+            VStack(spacing: 6) {
+                HStack {
+                    Text(t("settings.credits.version"))
+                        .font(.system(size: 14, weight: .semibold))
+                    Spacer()
+                    Text("v\(state.version) (\(t("settings.credits.build")) \(AppInfo.buildVersion))")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+
+                DividerLine()
+
+                HStack {
+                    Text(t("settings.credits.developedBy"))
+                        .font(.system(size: 13, weight: .medium))
+                    Spacer()
+                    Text("Dope Mod Menu")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+
+                HStack {
+                    Text(t("settings.credits.basedOn"))
+                        .font(.system(size: 13, weight: .medium))
+                    Spacer()
+                    Text("evergarden")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+
+                DividerLine()
+
+                Button {
+                    // Credits action - could open a website or show more details
+                    MTHaptics.tap()
+                } label: {
+                    HStack {
+                        Image(systemName: "link")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(t("settings.credits.moreInfo"))
+                            .font(.system(size: 13, weight: .medium))
+                        Spacer()
+                    }
+                    .foregroundStyle(Theme.orange)
+                }
+            }
+            .appCard(padding: 14)
+        }
+    }
+
     // MARK: - Social
 
     private var socialCard: some View {
@@ -500,5 +556,80 @@ struct SettingsView: View {
             SettingRow(icon: icon, title: title, value: nil, chevron: true)
         }
         .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Helper views
+
+struct SectionHeader: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Theme.textPrimary)
+            .padding(.horizontal, 14)
+    }
+}
+
+struct SettingRow: View {
+    let icon: String
+    let title: String
+    var value: String?
+    var chevron: Bool = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: 20)
+            Text(title)
+                .font(.system(size: 14, weight: .medium))
+            if let value = value {
+                Text(value)
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if chevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary.opacity(0.6))
+            }
+        }
+    }
+}
+
+struct DividerLine: View {
+    body: some View {
+        Divider()
+            .background(Color.white.opacity(0.08))
+    }
+}
+
+struct IconBadge: View {
+    let systemName: String
+    let tint: Color
+    let size: CGFloat
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+    }
+}
+
+struct StatusPill: View {
+    let text: String
+    let color: Color
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(color)
+            .cornerRadius(8)
     }
 }
