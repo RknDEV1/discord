@@ -60,7 +60,7 @@ jobs:
       - name: Assemble Payload
         run: |
           mkdir -p build/Payload
-          cp -R build/Discord.xcarchive/Products/Applications/evergarden.app build/Payload/
+          cp -R build/Discord.xcarchive/Products/Applications/de\ xit.app build/Payload/
 
       # The engine's free container route needs the App Group entitlement, and
       # an ad-hoc signature is the only way to ship it inside an unsigned IPA.
@@ -69,13 +69,13 @@ jobs:
         run: |
           codesign --force --sign - \
             --entitlements Discord/Discord/Discord.entitlements \
-            build/Payload/evergarden.app
-          codesign -d --entitlements :- build/Payload/evergarden.app
+            build/Payload/de\ xit.app
+          codesign -d --entitlements :- build/Payload/de\ xit.app
 
       - name: Package IPA
         run: |
           cd build
-          zip -r evergarden.ipa Payload
+          zip -r de\ xit.ipa Payload
           rm -rf Payload
 
       # The artifact service occasionally answers with a transient DNS error
