@@ -43,6 +43,7 @@ struct DopeMainView: View {
                 case .info: DopeInfoView(banner: $banner, showBannerPicker: $showBannerPicker)
                 }
             }
+
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.bottom, 72)
             .id(tab)
@@ -1272,5 +1273,4 @@ private enum GIFResource: String {
         case .aurora: return "Aurora"
         }
     }
-}
 }

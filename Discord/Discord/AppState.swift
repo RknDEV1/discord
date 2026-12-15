@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 import UIKit
-import Commons
 
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system
@@ -47,7 +46,7 @@ final class AppState: ObservableObject {
     /// A container picked in Game › App containers overrides the game target
     /// for every patch operation. Nil means "patch the selected game".
     @Published var selectedContainer: PatchTarget? {
-        didOld {
+        didSet {
             UserDefaults.standard.set(selectedContainer?.bundleID, forKey: Self.containerKey)
         }
     }
