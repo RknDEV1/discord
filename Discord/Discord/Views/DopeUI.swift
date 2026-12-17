@@ -223,6 +223,19 @@ enum GIFResource: String {
     case eyesbanner = "eyesbanner"
     case evergarden2 = "evergarden2"
 
+    static func fromString(_ s: String) -> GIFResource {
+        switch s {
+        case "fluorite.gif": return .fluorite
+        case "aurora.gif": return .aurora
+        case "dope1black.gif": return .dope1black
+        case "dope2white.gif": return .dope2white
+        case "eyesbanner.gif": return .eyesbanner
+        case "evergarden2.gif": return .evergarden2
+        case "bkebe.gif": return .bkebe
+        default: return .bkebe
+        }
+    }
+
     var title: String {
         switch self {
         case .fluorite: return "Florite"

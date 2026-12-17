@@ -43,6 +43,7 @@ struct DopeMainView: View {
                 case .info: DopeInfoView(banner: $banner, showBannerPicker: $showBannerPicker)
                 }
             }
+
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.bottom, 72)
             .id(tab)
@@ -274,8 +275,8 @@ private enum DS {
     static let chooseBanner = "Seleção de banner"
     static let injected = "Injetado com sucesso"
     static let removed = "Desinjetado com sucesso"
-    static let conflictAlertTitle = "Textura em uso"
-    static let conflictAlertMessage = "Outra textura está ativa. Desative a textura atual antes de selecionar outra, para restaurar o arquivo correto."
+    static let conflictAlertTitle = "Outra textura está ativa"
+    static let conflictAlertMessage = "Desative a textura atual antes de selecionar outra, para restaurar o arquivo correto."
     static let loginTitle = "Entre para continuar"
     static let loginDemo = "Mostrar key de demonstração"
     static let loginHelp = "Precisa de uma key?"
@@ -284,8 +285,8 @@ private enum DS {
     static let themes = ["Preto", "Branco", "Vermelho", "Azul"]
     static let functionNames = ["painel", "aimbot e esp", "120/144 fps", "assembly"]
     static let textureNames = [
-        "textura sielzada", "textura mordecai", "textura homem-aranha",
-        "textura alien-x", "textura bob esponja", "textura mickey"
+        "textura sielzada", "textura 2", "textura 3",
+        "textura 4", "textura 5", "textura 1 passe + segundo"
     ]
 }
 
@@ -351,7 +352,7 @@ private struct DopeFunctionsView: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 14) {
                 MTBannerPanel {
-                    AnimatedGIFView(resource: banner, aspect: 2.05)
+                    AnimatedGIFView(resource: GIFResource.fromString(banner), aspect: 2.05)
                 }
                 .overlay(alignment: .bottomLeading) {
                     HStack(alignment: .bottom, spacing: 10) {
@@ -452,11 +453,18 @@ private struct DopeMatchesView: View {
     @EnvironmentObject private var toasts: MTToastCenter
     @Environment(\.t) private var t
     @AppStorage("dope.accentHex") private var accentHex: Int = 0xFF9500
+    @State private var showTextureConflict = false
 
     private var accent: Color { Color(hex: UInt32(accentHex)) }
 
     private var products: [PatchProduct] {
         FreeFireCatalog.products(for: .partidas).filter { $0.id != "ever_asso" }
+    }
+
+    private func anotherTextureIsLoaded(than product: PatchProduct) -> Bool {
+        FreeFireCatalog.products(for: .texture).contains { other in
+            other.id != product.id && patches.status(for: other).isLoaded
+        }
     }
 
     var body: some View {
@@ -495,6 +503,10 @@ private struct DopeMatchesView: View {
                             busy: patches.busyProductID == product.id,
                             tint: accent
                         ) { enabled in
+                            if enabled && anotherTextureIsLoaded(than: product) {
+                                showTextureConflict = true
+                                return
+                            }
                             state.setPatch(product, enabled: enabled)
                             let label = t(product.titleKey)
                             toasts.show(
@@ -505,17 +517,17 @@ private struct DopeMatchesView: View {
                         }
                     }
                 }
-                .alert(isPresented: .constant(true)) {
-                    Alert(
-                        title: Text(DS.conflictAlertTitle),
-                        message: Text(DS.conflictAlertMessage),
-                        dismissButton: .default(Text("OK"))
-                    )
-                }
 
             }
             .padding(.horizontal, 14)
             .padding(.top, 10)
+        }
+        .alert(isPresented: $showTextureConflict) {
+            Alert(
+                title: Text(DS.conflictAlertTitle),
+                message: Text(DS.conflictAlertMessage),
+                dismissButton: .default(Text("OK"))
+            )
         }
     }
 }
@@ -792,7 +804,7 @@ private struct DopeInfoView: View {
                 .dopeGlass(radius: 18)
 
                 MTBannerPanel {
-                    AnimatedGIFView(resource: "bkebe.gif", aspect: 2.1)
+                    AnimatedGIFView(resource: .bkebe, aspect: 2.1)
                 }
             }
             .padding(.horizontal, 14)
@@ -1247,6 +1259,8 @@ private struct DopeProcessDialog: View {
             onDismiss?()
         }
     }
+<<<<<<< HEAD
+=======
 }
 
 // MARK: - GIF Resource enum for banner picker
@@ -1272,5 +1286,5 @@ private enum GIFResource: String {
         case .aurora: return "Aurora"
         }
     }
-}
+>>>>>>> 51041f6b3274af37e4065e820a606acaf74393a9
 }
