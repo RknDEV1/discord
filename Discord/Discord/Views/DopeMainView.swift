@@ -43,6 +43,7 @@ struct DopeMainView: View {
                 case .info: DopeInfoView(banner: $banner, showBannerPicker: $showBannerPicker)
                 }
             }
+
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.bottom, 72)
             .id(tab)
@@ -1258,4 +1259,32 @@ private struct DopeProcessDialog: View {
             onDismiss?()
         }
     }
+<<<<<<< HEAD
+=======
+}
+
+// MARK: - GIF Resource enum for banner picker
+
+private enum GIFResource: String {
+    case bkebe = "bkebe"
+    case fluorite = "fluorite"
+    case aurora = "aurora"
+
+    static func fromString(_ s: String) -> GIFResource {
+        switch s {
+        case "bkebe.gif": return .bkebe
+        case "fluorite.gif": return .fluorite
+        case "aurora.gif": return .aurora
+        default: return .bkebe
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .bkebe: return "Banner animado"
+        case .fluorite: return "Florite"
+        case .aurora: return "Aurora"
+        }
+    }
+>>>>>>> 51041f6b3274af37e4065e820a606acaf74393a9
 }
