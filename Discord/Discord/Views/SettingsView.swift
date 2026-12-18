@@ -487,7 +487,7 @@ struct SettingsView: View {
                     Text(t("settings.credits.version"))
                         .font(.system(size: 14, weight: .semibold))
                     Spacer()
-                    Text("v\(state.version) (\(t("settings.credits.build")) \(AppInfo.buildVersion))")
+                    Text("v\(state.version) (\(t("settings.credits.build")) \(AppInfo.buildString))")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.textSecondary)
                 }

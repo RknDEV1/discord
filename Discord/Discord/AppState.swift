@@ -189,7 +189,7 @@ final class AppState: ObservableObject {
 
     func setPatch(_ product: PatchProduct, enabled: Bool) {
         guard activation.isActivated else {
-            evergarden.log("ui: activation required before patching", level: .warning)
+            log.append("ui: activation required before patching", level: .warning)
             showActivation = true
             return
         }

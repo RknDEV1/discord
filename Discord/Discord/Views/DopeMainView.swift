@@ -24,6 +24,7 @@ struct DopeMainView: View {
     @State private var hudRemoving = false
     @State private var hudVisible = false
     @State private var hudToken = 0
+    @State private var hudWatchdog: Task<Void, Never>?
     @State private var pendingPatch: PendingPatch?
     @State private var patchResult: PatchResult?
 

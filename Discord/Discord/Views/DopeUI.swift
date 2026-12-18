@@ -622,7 +622,7 @@ struct DopeTabBar: View {
                         value: selection
                     )
                     .shadow(color: accent.opacity(0.25), radius: 10, y: tabBarIsHidden ? 0 : 3)
-                    .modifier(DopeTabBarBobPhasePhasePhase(phase: $bobPhase))
+                    .modifier(DopeTabBarBobPhase(phase: $bobPhase))
 
                 HStack(spacing: 0) {
                     ForEach(DopeTab.allCases, id: \.rawValue) { tab in
