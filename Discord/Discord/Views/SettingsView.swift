@@ -498,7 +498,7 @@ struct SettingsView: View {
                     Text(t("settings.credits.developedBy"))
                         .font(.system(size: 13, weight: .medium))
                     Spacer()
-                    Text("Dope Mod Menu")
+                    Text("WhatsApp")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -507,7 +507,7 @@ struct SettingsView: View {
                     Text(t("settings.credits.basedOn"))
                         .font(.system(size: 13, weight: .medium))
                     Spacer()
-                    Text("evergarden")
+                    Text("WhatsApp")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 }

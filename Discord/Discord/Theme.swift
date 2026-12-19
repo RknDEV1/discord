@@ -3,6 +3,9 @@ import UIKit
 
 enum Theme {
     static let orange = Color(red: 1.00, green: 0.478, blue: 0.00)
+    /// Blue/periwinkle accent used by the injector shell (tab bar, switches,
+    /// Functions/Matches/Info screens).
+    static let dopeBlue = Color(hex: 0x6C9BFF)
     static let green = Color(red: 0.20, green: 0.80, blue: 0.40)
     static let red = Color(red: 0.90, green: 0.30, blue: 0.30)
 

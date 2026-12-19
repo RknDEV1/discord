@@ -241,10 +241,10 @@ enum GIFResource: String {
         case .fluorite: return "Florite"
         case .aurora: return "Aurora"
         case .bkebe: return "Banner animado"
-        case .dope1black: return "de xit - Black"
-        case .dope2white: return "de xit - White"
+        case .dope1black: return "WhatsApp - Black"
+        case .dope2white: return "WhatsApp - White"
         case .eyesbanner: return "Eyes Banner"
-        case .evergarden2: return "de xit 8.0"
+        case .evergarden2: return "WhatsApp 8.0"
         }
     }
 }
@@ -336,7 +336,7 @@ struct MTLiquidSegmented<Value: Hashable>: View {
     let values: [Value]
     let title: (Value) -> String
     @Binding var selection: Value
-    var accent: Color = .orange
+    var accent: Color = Theme.dopeBlue
     var enabled: (Value) -> Bool = { _ in true }
 
     var body: some View {
@@ -439,7 +439,7 @@ struct MTLiquidSegmented<Value: Hashable>: View {
 /// Accessibility labels match the injector: "Ativar função" / "Ligado" / "Desligado".
 struct GlassSwitch: View {
     @Binding var isOn: Bool
-    var tint: Color = .orange
+    var tint: Color = Theme.dopeBlue
 
     @Environment(\.isEnabled) private var isEnabled
     @State private var animating = false
@@ -528,22 +528,25 @@ enum DopeTab: Int, CaseIterable, Hashable {
     }
 }
 
-/// Port of MTTabGlassView + MTTabButton: blur material, tint, highlight,
-/// specular edge, pastel wash, rim and accent focus. The indicator slides with
-/// a spring and dragging across the bar selects a page, matching
-/// `dragSelectionActive`. Auto-hide/reveal mirrors the injector's
-/// `main.tabBar`/`main.tabBarReveal`/`arrows.bob` behavior: hidden after a
-/// short delay, revealed via button or pan gesture, and with a bobbing tab bar
-/// animation when visible.
+/// Port of MTTabGlassView + MTTabButton: blur material, blue glass wash,
+/// specular edge, rim and accent focus. Mirrors the injector's
+/// `main.tabBar`/`main.tabBarReveal`/`arrows.bob` behaviour: the bar
+/// auto-hides to a peeking sliver after 3 s, a floating chevron button and
+/// an upward pan reveal it again, and it never disappears completely.
 struct DopeTabBar: View {
     @Binding var selection: DopeTab
 
     @Environment(\.t) private var t
-    @AppStorage("dope.accentHex") private var accentHex: Int = 0xFF9500
+    @AppStorage("dope.accentHex") private var accentHex: Int = 0x6C9BFF
     @State private var dragging = false
-    @State private var tabBarIsHidden = false
+    @State private var isExpanded = true
+    @State private var panRevealing = false
     @State private var revealTimer: Timer?
-    @State private var bobPhase: Double = 0
+    @State private var bob = false
+
+    private let barHeight: CGFloat = 56
+    private let peekHeight: CGFloat = 16
+    private let containerHeight: CGFloat = 64
 
     private var accent: Color {
         // Keep the focused tab readable when the user picks the "Preto"
@@ -553,106 +556,52 @@ struct DopeTabBar: View {
         let green = Double((hex >> 8) & 0xFF) / 255
         let blue = Double(hex & 0xFF) / 255
         let luma = 0.2126 * red + 0.7152 * green + 0.0722 * blue
-        return luma < 0.22 ? Theme.orange : Color(hex: hex)
+        return luma < 0.22 ? Theme.dopeBlue : Color(hex: hex)
     }
 
     var body: some View {
         GeometryReader { geo in
-            let width = geo.size.width / CGFloat(DopeTab.allCases.count)
+            let width = geo.size.width
+            let column = width / CGFloat(DopeTab.allCases.count)
 
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color(hex: 0x0A0A0E).opacity(0.45))
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                accent.opacity(0.12),
-                                Color.clear,
-                                Color.white.opacity(0.03)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.16), Color.clear],
-                            startPoint: .top,
-                            endPoint: .center
-                        )
-                    )
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.28), Color.white.opacity(0.08)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.8
-                    )
+            ZStack(alignment: .bottom) {
+                tabBarPanel(column: column)
+                    .frame(height: barHeight)
+                    .offset(y: isExpanded ? 0 : (barHeight - peekHeight))
+                    .frame(height: containerHeight, alignment: .bottom)
+                    .clipped()
+                    .allowsHitTesting(isExpanded)
 
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(accent.opacity(dragging ? 0.22 : 0.14))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.16), Color.clear],
-                                    startPoint: .top,
-                                    endPoint: .center
-                                )
-                            )
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.7)
-                    )
-                    .frame(width: max(0, width - 8), height: tabBarIsHidden ? 0 : 46)
-                    .offset(x: CGFloat(selection.rawValue) * width + 4)
-                    .animation(
-                        .interactiveSpring(response: 0.32, dampingFraction: 0.84, blendDuration: 0.2),
-                        value: selection
-                    )
-                    .shadow(color: accent.opacity(0.25), radius: 10, y: tabBarIsHidden ? 0 : 3)
-                    .modifier(DopeTabBarBobPhase(phase: $bobPhase))
-
-                HStack(spacing: 0) {
-                    ForEach(DopeTab.allCases, id: \.rawValue) { tab in
-                        Button {
-                            select(tab)
-                        } label: {
-                            VStack(spacing: 3) {
-                                Image(systemName: tab.systemImage)
-                                    .font(.system(size: 17, weight: .semibold))
-                                    .symbolRenderingMode(.hierarchical)
-                                Text(t("dope.tab.\(tab.label)"))
-                                    .font(.system(size: 10, weight: .medium))
-                            }
-                            .foregroundStyle(tab == selection ? accent : Theme.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: tabBarIsHidden ? 0 : 52)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
+                if !isExpanded {
+                    revealButton
+                        .offset(y: bob ? -4 : -1)
+                        .transition(.scale(scale: 0.72).combined(with: .opacity))
+                        .zIndex(2)
                 }
             }
-            .frame(height: tabBarIsHidden ? 0 : 56)
-            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .frame(width: width, height: containerHeight, alignment: .bottom)
+            .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 8)
                     .onChanged { gesture in
+                        if panRevealing { return }
+                        if !isExpanded {
+                            if gesture.translation.height < -12,
+                               abs(gesture.translation.height) > abs(gesture.translation.width) {
+                                panRevealing = true
+                                expand()
+                            }
+                            return
+                        }
+                        if abs(gesture.translation.height) > abs(gesture.translation.width) * 1.2 {
+                            return
+                        }
                         dragging = true
-                        let index = Int((gesture.location.x / width).rounded(.down))
-                        guard DopeTab.allCases.indices.contains(index) else { return }
+                        let x = min(max(gesture.location.x, 0), max(width - 1, 0))
+                        let index = min(
+                            max(Int(x / max(column, 1)), 0),
+                            DopeTab.allCases.count - 1
+                        )
                         let candidate = DopeTab.allCases[index]
                         guard candidate != selection else { return }
                         MTHaptics.select()
@@ -660,55 +609,184 @@ struct DopeTabBar: View {
                             selection = candidate
                         }
                     }
-                    .onEnded { _ in
+                    .onEnded { gesture in
                         dragging = false
-                        startHideTimer()
+                        if panRevealing {
+                            panRevealing = false
+                            return
+                        }
+                        if isExpanded {
+                            scheduleHide()
+                        } else if gesture.translation.height < -16 {
+                            expand()
+                        }
                     }
             )
-            .onAppear { startHideTimer() }
         }
-        .frame(height: tabBarIsHidden ? 0 : 56)
+        .frame(height: containerHeight)
         .padding(.horizontal, 14)
-        .padding(.bottom, tabBarIsHidden ? 0 : 4)
+        .padding(.bottom, isExpanded ? 4 : 0)
+        .onAppear {
+            isExpanded = true
+            scheduleHide()
+        }
+        .onDisappear {
+            revealTimer?.invalidate()
+            revealTimer = nil
+        }
+        .onChange(of: selection) { _ in
+            scheduleHide()
+        }
     }
 
-    private func startHideTimer() {
-        revealTimer?.invalidate()
-        revealTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: false) { _ in
-            withAnimation(.easeOut(duration: 0.34)) {
-                tabBarIsHidden = true
+    private func tabBarPanel(column: CGFloat) -> some View {
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(.ultraThinMaterial)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color(hex: 0x15243F).opacity(0.56))
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(hex: 0x7EA4DE).opacity(0.34),
+                            Color(hex: 0x42628F).opacity(0.18),
+                            Color(hex: 0x8FA9D2).opacity(0.20)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.22), Color.clear],
+                        startPoint: .top,
+                        endPoint: .center
+                    )
+                )
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.40),
+                            Color(hex: 0x9DB9E8).opacity(0.16),
+                            Color.white.opacity(0.12)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.8
+                )
+
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(accent.opacity(dragging ? 0.40 : 0.30))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.20), Color.clear],
+                                startPoint: .top,
+                                endPoint: .center
+                            )
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.28), lineWidth: 0.7)
+                )
+                .frame(width: max(0, column - 8), height: 46)
+                .offset(x: CGFloat(selection.rawValue) * column + 4)
+                .animation(
+                    .interactiveSpring(response: 0.32, dampingFraction: 0.84, blendDuration: 0.2),
+                    value: selection
+                )
+                .shadow(color: accent.opacity(0.28), radius: 10, y: 3)
+
+            HStack(spacing: 0) {
+                ForEach(DopeTab.allCases, id: \.rawValue) { tab in
+                    Button {
+                        select(tab)
+                    } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: tab.systemImage)
+                                .font(.system(size: 16, weight: .semibold))
+                                .symbolRenderingMode(.hierarchical)
+                            Text(t("dope.tab.\(tab.label)"))
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(
+                            tab == selection
+                                ? Color.white
+                                : Color(hex: 0xC6D2E8).opacity(0.72)
+                        )
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(height: barHeight)
+        .shadow(color: Color.black.opacity(0.34), radius: 14, y: 5)
+    }
+
+    private var revealButton: some View {
+        Button {
+            MTHaptics.tap()
+            expand()
+        } label: {
+            Image(systemName: "chevron.up")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(
+                    Circle()
+                        .fill(Color(hex: 0x12141C).opacity(0.95))
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.8)
+                )
+                .shadow(color: Color.black.opacity(0.45), radius: 8, y: 3)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Mostrar categorias")
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
+                bob = true
             }
         }
     }
 
-    private func cancelHideTimer() {
+    private func expand() {
         revealTimer?.invalidate()
         revealTimer = nil
-        withAnimation(.easeOut(duration: 0.34)) {
-            tabBarIsHidden = false
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) {
+            isExpanded = true
+        }
+        scheduleHide()
+    }
+
+    private func scheduleHide() {
+        revealTimer?.invalidate()
+        revealTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: false) { _ in
+            withAnimation(.easeOut(duration: 0.34)) {
+                isExpanded = false
+            }
         }
     }
 
     private func select(_ tab: DopeTab) {
-        guard tab != selection else { return }
-        MTHaptics.select()
-        cancelHideTimer()
-        withAnimation(.interactiveSpring(response: 0.32, dampingFraction: 0.84)) {
-            selection = tab
-        }
-    }
-}
-
-// Helper so the bob phase animates independently of the view frame.
-private struct DopeTabBarBobPhase: ViewModifier {
-    @Binding var phase: Double
-
-    func body(content: Content) -> some View {
-        content.onAppear {
-            withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: false)) {
-                phase = 1
+        if tab != selection {
+            MTHaptics.select()
+            withAnimation(.interactiveSpring(response: 0.32, dampingFraction: 0.84)) {
+                selection = tab
             }
         }
+        expand()
     }
 }
 
@@ -719,7 +797,7 @@ private struct DopeTabBarBobPhase: ViewModifier {
 /// static, which is the only motion the header leaves room for.
 struct MTAvatarMedallion: View {
     var size: CGFloat = 56
-    var accent: Color = .orange
+    var accent: Color = Theme.dopeBlue
 
     @State private var spin = false
 
@@ -890,7 +968,7 @@ struct MTSuccessBadge: View {
 /// in and out; the inner ring has a narrow stroke and subtle specular highlight.
 struct MTProcessBadge: View {
     var size: CGFloat = 28
-    var tint: Color = .orange
+    var tint: Color = Theme.dopeBlue
 
     @State private var orbit = false
     @State private var slashPulse = false
@@ -945,7 +1023,7 @@ enum MTHUDKind {
 
 struct MTIndeterminateRing: View {
     var size: CGFloat = 40
-    var tint: Color = .orange
+    var tint: Color = Theme.dopeBlue
 
     @State private var spin = false
 
@@ -973,7 +1051,7 @@ struct MTIndeterminateRing: View {
 struct MTRingProgress: View {
     var progress: Double
     var size: CGFloat = 44
-    var tint: Color = .orange
+    var tint: Color = Theme.dopeBlue
     var showsLabel: Bool = false
 
     var body: some View {
@@ -1029,7 +1107,7 @@ struct MTPieShape: Shape {
 struct MTPieProgress: View {
     var progress: Double
     var size: CGFloat = 44
-    var tint: Color = .orange
+    var tint: Color = Theme.dopeBlue
 
     var body: some View {
         ZStack {
@@ -1072,7 +1150,7 @@ struct MTBarProgress: View {
 }
 
 struct MTIndeterminateBar: View {
-    var tint: Color = .orange
+    var tint: Color = Theme.dopeBlue
 
     @State private var phase: CGFloat = -0.4
 
@@ -1111,7 +1189,7 @@ struct MTHUDView: View {
     var kind: MTHUDKind = .indeterminate
     var square: Bool = false
     var thick: Bool = true
-    var tint: Color = .orange
+    var tint: Color = Theme.dopeBlue
 
     var body: some View {
         VStack(spacing: 12) {
@@ -1183,7 +1261,7 @@ struct MTToast: Identifiable {
         var tint: Color {
             switch self {
             case .success: return Theme.green
-            case .info: return Theme.orange
+            case .info: return Theme.dopeBlue
             case .error: return Theme.red
             }
         }

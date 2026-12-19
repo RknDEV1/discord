@@ -31,7 +31,7 @@ struct DopeMainView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             LinearGradient(
-                colors: [Color(hex: 0x17171F), Color(hex: 0x07070B)],
+                colors: [Color(hex: 0x070B18), Color(hex: 0x02050D)],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -291,31 +291,19 @@ private enum DS {
     ]
 }
 
-// MARK: - Section label (MTBannerPanel accent bar)
+// MARK: - Section label (injector standalone heading)
 
 private struct DopeSectionLabel: View {
     let title: String
-    var accent: Color = .orange
-    var trailing: String?
 
     var body: some View {
-        HStack(spacing: 8) {
-            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                .fill(accent)
-                .frame(width: 3, height: 13)
-            Text(title.uppercased())
-                .font(.system(size: 11, weight: .heavy))
-                .tracking(0.8)
-                .foregroundStyle(Theme.textSecondary)
-            Spacer(minLength: 6)
-            if let trailing {
-                Text(trailing)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-        }
-        .padding(.horizontal, 2)
-        .padding(.top, 2)
+        Text(title.uppercased())
+            .font(.system(size: 10, weight: .heavy))
+            .tracking(1.6)
+            .foregroundStyle(Color(hex: 0xB8C4DE))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 2)
+            .padding(.top, 2)
     }
 }
 
@@ -327,7 +315,7 @@ private struct DopeFunctionsView: View {
     @Binding var banner: String
 
     @State private var mode = 0
-    @AppStorage("dope.accentHex") private var accentHex: Int = 0xFF9500
+    @AppStorage("dope.accentHex") private var accentHex: Int = 0x6C9BFF
 
     private var accent: Color { Color(hex: UInt32(accentHex)) }
 
@@ -341,73 +329,65 @@ private struct DopeFunctionsView: View {
         return ids.compactMap { FreeFireCatalog.product(id: $0) }
     }
 
-    private var modeItems: [String] {
-        mode == 0 ? ["HS", "HS + ANTENA"] : ["HS com antena", "HS"]
-    }
-
-    private var modeSubtitle: String {
-        mode == 0 ? "Alternar entre HS e HS com antena" : "Modo HS; toque para alternar para HS com antena"
-    }
-
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 14) {
                 MTBannerPanel {
                     AnimatedGIFView(resource: GIFResource.fromString(banner), aspect: 2.05)
                 }
-                .overlay(alignment: .bottomLeading) {
-                    HStack(alignment: .bottom, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(DS.functions)
-                                .font(.system(size: 21, weight: .heavy, design: .rounded))
+
+                VStack(spacing: 10) {
+                    HStack(spacing: 10) {
+                        Text(DS.functions)
+                            .font(.system(size: 21, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white)
+                            .tracking(0.2)
+                        Spacer(minLength: 8)
+                        Button {
+                            MTHaptics.select()
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                                mode = mode == 0 ? 1 : 0
+                            }
+                        } label: {
+                            Text("hs")
+                                .font(.system(size: 10, weight: .heavy, design: .rounded))
                                 .foregroundStyle(.white)
-                            Text(modeSubtitle)
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white.opacity(0.62))
+                                .frame(width: 28, height: 28)
+                                .background {
+                                    ZStack {
+                                        Circle().fill(.ultraThinMaterial)
+                                        Circle().fill(Color(hex: 0x142642).opacity(0.82))
+                                        Circle().fill(accent.opacity(mode == 0 ? 0.12 : 0.26))
+                                        Circle().strokeBorder(
+                                            accent.opacity(mode == 0 ? 0.55 : 0.92),
+                                            lineWidth: 1
+                                        )
+                                    }
+                                }
                         }
-                        Spacer()
-                        DopeStatusHUD(
-                            text: state.activation.isActivated ? "online" : "offline",
-                            color: state.activation.isActivated ? Theme.green : Theme.orange
-                        )
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Alternar modo HS / HS com antena")
                     }
-                    .padding(14)
-                }
-
-                MTLiquidSegmented(
-                    values: [0, 1],
-                    title: { modeItems[$0] },
-                    selection: $mode,
-                    accent: accent
-                )
-
-                Text(modeSubtitle)
-                    .font(.system(size: 9))
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 2)
 
-                VStack(spacing: 9) {
-                    ForEach(headshotProducts) { product in
-                        DopeFunctionRow(
-                            product: product,
-                            status: patches.status(for: product),
-                            busy: patches.busyProductID == product.id,
-                            tint: accent
-                        ) { enabled in
-                            state.setPatch(product, enabled: enabled)
+                    VStack(spacing: 9) {
+                        ForEach(headshotProducts) { product in
+                            DopeFunctionRow(
+                                product: product,
+                                status: patches.status(for: product),
+                                busy: patches.busyProductID == product.id,
+                                tint: accent
+                            ) { enabled in
+                                state.setPatch(product, enabled: enabled)
+                            }
+                            .disabled(patches.isBusy)
                         }
-                        .disabled(patches.isBusy)
                     }
                 }
-
-                Text("de xit \(state.version)")
-                    .font(.system(size: 9))
-                    .foregroundStyle(Theme.textSecondary)
-                    .padding(.bottom, 8)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .padding(.top, 10)
+            .padding(.bottom, 12)
         }
     }
 }
@@ -416,7 +396,7 @@ private struct DopeFunctionRow: View {
     let product: PatchProduct
     let status: PatchProductStatus
     let busy: Bool
-    var tint: Color = .orange
+    var tint: Color = Theme.dopeBlue
     let onToggle: (Bool) -> Void
 
     @Environment(\.t) private var t
@@ -428,10 +408,11 @@ private struct DopeFunctionRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(t(product.titleKey))
                     .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                 Text(t(product.subtitleKey))
                     .font(.system(size: 10))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Color(hex: 0xA9B8D8))
                     .lineLimit(2)
             }
             Spacer(minLength: 4)
@@ -441,8 +422,15 @@ private struct DopeFunctionRow: View {
                 GlassSwitch(isOn: Binding(get: { enabled }, set: onToggle), tint: tint)
             }
         }
-        .padding(12)
-        .dopeGlass(radius: 16, tint: enabled ? tint : nil)
+        .padding(.horizontal, 15)
+        .padding(.vertical, 11)
+        .dopeGlass(
+            radius: 0,
+            cut: 12,
+            opacity: 0.16,
+            tint: enabled ? tint : Color(hex: 0x7F93BB),
+            focused: enabled
+        )
     }
 }
 
@@ -453,13 +441,13 @@ private struct DopeMatchesView: View {
     @EnvironmentObject private var patches: PatchController
     @EnvironmentObject private var toasts: MTToastCenter
     @Environment(\.t) private var t
-    @AppStorage("dope.accentHex") private var accentHex: Int = 0xFF9500
+    @AppStorage("dope.accentHex") private var accentHex: Int = 0x6C9BFF
     @State private var showTextureConflict = false
 
     private var accent: Color { Color(hex: UInt32(accentHex)) }
 
     private var products: [PatchProduct] {
-        FreeFireCatalog.products(for: .partidas).filter { $0.id != "ever_asso" }
+        ["ever_assem3", "ever_reset_guest"].compactMap { FreeFireCatalog.product(id: $0) }
     }
 
     private func anotherTextureIsLoaded(than product: PatchProduct) -> Bool {
@@ -470,11 +458,7 @@ private struct DopeMatchesView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: 14) {
-                Text(DS.matches)
-                    .font(.system(size: 22, weight: .heavy, design: .rounded))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
+            VStack(spacing: 12) {
                 VStack(spacing: 9) {
                     ForEach(products) { product in
                         DopeFunctionRow(
@@ -494,7 +478,7 @@ private struct DopeMatchesView: View {
                     }
                 }
 
-                DopeSectionLabel(title: DS.textures, accent: accent)
+                DopeSectionLabel(title: DS.textures)
 
                 VStack(spacing: 9) {
                     ForEach(FreeFireCatalog.products(for: .texture)) { product in
@@ -520,8 +504,9 @@ private struct DopeMatchesView: View {
                 }
 
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .padding(.top, 10)
+            .padding(.bottom, 12)
         }
         .alert(isPresented: $showTextureConflict) {
             Alert(
@@ -546,7 +531,7 @@ private struct DopeInfoView: View {
     @State private var showAccentPicker = false
     @State private var tick = Date()
     @AppStorage("dope.themeIndex") private var themeIndex = 0
-    @AppStorage("dope.accentHex") private var accentHex: Int = 0xFF9500
+    @AppStorage("dope.accentHex") private var accentHex: Int = 0x6C9BFF
 
     private var accent: Color { Color(hex: UInt32(accentHex)) }
 
@@ -610,9 +595,9 @@ private struct DopeInfoView: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 15) {
                 HStack(spacing: 13) {
-                    MTAvatarMedallion(size: 58, accent: accent)
+                    AppTile(size: 58)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("de xit")
+                        Text("WhatsApp")
                             .font(.system(size: 25, weight: .heavy, design: .rounded))
                         Text(state.deviceModel)
                             .font(.system(size: 10))
@@ -684,7 +669,7 @@ private struct DopeInfoView: View {
                     Divider().background(Color.white.opacity(0.08))
 
                     HStack(spacing: 10) {
-                        Image(systemName: "key.fill").foregroundStyle(.orange).frame(width: 20)
+                        Image(systemName: "key.fill").foregroundStyle(accent).frame(width: 20)
                         Text(DS.key).font(.system(size: 12))
                         Spacer()
                         Text(keyText)
@@ -721,7 +706,7 @@ private struct DopeInfoView: View {
                         }
                     } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: "doc.on.doc").foregroundStyle(.orange).frame(width: 20)
+                            Image(systemName: "doc.on.doc").foregroundStyle(accent).frame(width: 20)
                             Text(DS.copyKey).font(.system(size: 12))
                             Spacer()
                             if keyCopied {
@@ -753,7 +738,7 @@ private struct DopeInfoView: View {
                         }
                     } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: "arrow.counterclockwise").foregroundStyle(.orange).frame(width: 20)
+                            Image(systemName: "arrow.counterclockwise").foregroundStyle(accent).frame(width: 20)
                             Text("Reset guest").font(.system(size: 12))
                             Spacer()
                             Image(systemName: "chevron.right").foregroundStyle(Theme.textSecondary)
@@ -831,10 +816,11 @@ private struct InfoRow: View {
     let title: String
     let value: String
     var valueColor: Color = Theme.textSecondary
+    var tint: Color = Theme.dopeBlue
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: icon).foregroundStyle(.orange).frame(width: 20)
+            Image(systemName: icon).foregroundStyle(tint).frame(width: 20)
             Text(title).font(.system(size: 12))
             Spacer()
             Text(value)
@@ -890,7 +876,7 @@ private struct DopeBannerPicker: View {
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "film.fill")
-                                    .foregroundStyle(selection == resource ? Theme.orange : Theme.textSecondary)
+                                    .foregroundStyle(selection == resource ? Theme.dopeBlue : Theme.textSecondary)
                                     .frame(width: 20)
                                 Text(title)
                                     .font(.system(size: 13, weight: .medium))
@@ -902,7 +888,7 @@ private struct DopeBannerPicker: View {
                             }
                             .padding(12)
                         }
-                        .buttonStyle(MTGlassButtonStyle(radius: 14, tint: selection == resource ? Theme.orange : nil))
+                        .buttonStyle(MTGlassButtonStyle(radius: 14, tint: selection == resource ? Theme.dopeBlue : nil))
                     }
                 }
             }
@@ -930,9 +916,9 @@ private struct DopeLoginGate: View {
             Color.black.opacity(0.66).ignoresSafeArea()
 
             VStack(spacing: 16) {
-                AppTile(size: 62, letter: "D")
+                AppTile(size: 62)
 
-                Text("de xit")
+                Text("WhatsApp")
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .foregroundStyle(.primary)
 
@@ -963,7 +949,7 @@ private struct DopeLoginGate: View {
                             .frame(height: 46)
                             .background(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(Theme.orange)
+                                    .fill(Theme.dopeBlue)
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -983,12 +969,12 @@ private struct DopeLoginGate: View {
                 } label: {
                     Text(DS.loginHelp)
                         .font(.system(size: 11))
-                        .foregroundStyle(Theme.orange)
+                        .foregroundStyle(Theme.dopeBlue)
                 }
                 .buttonStyle(.plain)
 
                 if showHelp {
-                    Link("Discord", destination: URL(string: "https://discord.gg/ZAUR8CXVCJ")!)
+                    Link("WhatsApp", destination: URL(string: "https://discord.gg/ZAUR8CXVCJ")!)
                         .font(.system(size: 11))
                 }
 
@@ -1019,7 +1005,7 @@ private struct DopeLoginGate: View {
             }
             .overlay(alignment: .top) {
                 Capsule()
-                    .fill(Theme.orange)
+                    .fill(Theme.dopeBlue)
                     .frame(width: 44, height: 3)
                     .padding(.top, 10)
             }
@@ -1047,7 +1033,7 @@ private struct DopeLoginGate: View {
         HStack(spacing: 9) {
             Image(systemName: "key.fill")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.orange)
+                .foregroundStyle(Theme.dopeBlue)
 
             Group {
                 if reveal {
@@ -1174,7 +1160,7 @@ private struct DopeProcessDialog: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    MTProcessBadge(size: 30, tint: Theme.orange)
+                    MTProcessBadge(size: 30, tint: Theme.dopeBlue)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(removing ? "Removendo" : "Injetando") \(name)")
                             .font(.system(size: 16, weight: .heavy, design: .rounded))
@@ -1186,7 +1172,7 @@ private struct DopeProcessDialog: View {
                     Spacer(minLength: 4)
                 }
 
-                MTBarProgress(progress: progress, tint: Theme.orange)
+                MTBarProgress(progress: progress, tint: Theme.dopeBlue)
 
                 VStack(alignment: .leading, spacing: 7) {
                     ForEach(0..<steps.count, id: \.self) { index in

@@ -59,7 +59,7 @@ struct SplashView: View {
                         )
                 }
 
-                Text("evergarden")
+                Text("WhatsApp")
                     .font(.system(size: 21, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.top, 18)
