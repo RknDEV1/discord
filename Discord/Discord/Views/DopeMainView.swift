@@ -64,7 +64,8 @@ struct DopeMainView: View {
         .sheet(isPresented: $state.showActivation) { ActivationSheet() }
         .sheet(isPresented: $showBannerPicker) { DopeBannerPicker(selection: $banner)
                 .environmentObject(toasts)
-                .presentationDetents([.medium]) }
+                .presentationDetents([.fraction(0.82), .large])
+                .presentationDragIndicator(.visible) }
         .overlay {
             if showGate {
                 DopeLoginGate(isPresented: $showGate)
@@ -101,6 +102,8 @@ struct DopeMainView: View {
         .onAppear {
             state.refreshPatches()
             showGate = !state.activation.isActivated
+            let normalized = GIFResource.fromString(banner).fileName
+            if banner != normalized { banner = normalized }
         }
         .onChange(of: patches.busyProductID) { id in
             if let id {
@@ -264,7 +267,7 @@ private enum DS {
     static let active = "Ativo"
     static let key = "Key"
     static let keyMask = "••••••••••••"
-    static let copyKey = "   Copiar key"
+    static let copyKey = "Copiar key"
     static let copied = "Key copiada"
     static let store = "Loja oficial"
     static let validity = "Validade"
@@ -547,8 +550,9 @@ private struct DopeInfoView: View {
     private var keyText: String {
         guard state.activation.isActivated else { return DS.keyMask }
         let stored = UserDefaults.standard.string(forKey: "discord.activation.key") ?? ""
-        if revealKey { return stored }
-        return state.activation.statusText
+        if revealKey { return stored.isEmpty ? DS.keyMask : stored }
+        let masked = state.activation.activatedKeyMasked
+        return masked.isEmpty ? DS.keyMask : masked
     }
 
     private var licenseExpiry: Date? {
@@ -597,7 +601,7 @@ private struct DopeInfoView: View {
                 HStack(spacing: 13) {
                     AppTile(size: 58)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("WhatsApp")
+                        Text("WA Business")
                             .font(.system(size: 25, weight: .heavy, design: .rounded))
                         Text(state.deviceModel)
                             .font(.system(size: 10))
@@ -676,6 +680,7 @@ private struct DopeInfoView: View {
                             .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(Theme.textSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         Button {
                             MTHaptics.tap()
                             withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
@@ -790,12 +795,12 @@ private struct DopeInfoView: View {
                 .dopeGlass(radius: 18)
 
                 MTBannerPanel {
-                    AnimatedGIFView(resource: .bkebe, aspect: 2.1)
+                    AnimatedGIFView(resource: GIFResource.fromString(banner), aspect: 2.1)
                 }
             }
             .padding(.horizontal, 14)
             .padding(.top, 10)
-            .padding(.bottom, 10)
+            .padding(.bottom, 22)
         }
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { now in
             tick = now
@@ -839,59 +844,77 @@ private struct DopeBannerPicker: View {
     @EnvironmentObject private var toasts: MTToastCenter
     @Environment(\.dismiss) private var dismiss
 
-    private let options = [
-        ("bkebe.gif", "Banner animado"),
-        ("fluorite.gif", "Florite"),
-        ("aurora.gif", "Aurora")
-    ]
+    private var current: GIFResource {
+        GIFResource.fromString(selection)
+    }
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack {
-                Text(DS.bannerTitle)
-                    .font(.system(size: 17, weight: .bold))
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(DS.bannerTitle)
+                        .font(.system(size: 17, weight: .bold))
+                    Text("Escolha o GIF que aparece na aba Funções.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                }
                 Spacer()
                 Button {
                     MTHaptics.tap()
                     dismiss()
                 } label: {
                     Image(systemName: "xmark").font(.system(size: 14, weight: .bold))
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(Color.white.opacity(0.08)))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Fechar seleção de banner")
             }
 
             MTBannerPanel {
-                AnimatedGIFView(resource: GIFResource.fromString(selection), aspect: 2.2)
-                    .frame(height: 104)
+                AnimatedGIFView(resource: current, aspect: 2.15)
+                    .frame(height: 118)
             }
 
-            ScrollView {
-                VStack(spacing: 10) {
-                    ForEach(options, id: \.0) { resource, title in
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 9) {
+                    ForEach(GIFResource.allBanners, id: \.self) { resource in
                         Button {
                             MTHaptics.select()
-                            selection = resource
-                            toasts.show(.success("Banner alterado", title))
+                            selection = resource.fileName
+                            toasts.show(.success("Banner alterado", resource.title))
                             dismiss()
                         } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: "film.fill")
-                                    .foregroundStyle(selection == resource ? Theme.dopeBlue : Theme.textSecondary)
-                                    .frame(width: 20)
-                                Text(title)
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                if selection == resource {
+                            HStack(spacing: 11) {
+                                GIFThumbnailView(resource: resource)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(resource.title)
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+                                    Text(resource.fileName)
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer(minLength: 6)
+                                if current == resource {
                                     MTSuccessBadge(symbol: "checkmark", size: 24, tint: Theme.green)
+                                } else {
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(Theme.textSecondary)
                                 }
                             }
-                            .padding(12)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(MTGlassButtonStyle(radius: 14, tint: selection == resource ? Theme.dopeBlue : nil))
+                        .buttonStyle(MTGlassButtonStyle(radius: 14, tint: current == resource ? Theme.dopeBlue : nil))
                     }
                 }
+                .padding(.vertical, 2)
             }
+            .frame(maxHeight: .infinity)
         }
         .padding(16)
     }
@@ -918,7 +941,7 @@ private struct DopeLoginGate: View {
             VStack(spacing: 16) {
                 AppTile(size: 62)
 
-                Text("WhatsApp")
+                Text("WA Business")
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .foregroundStyle(.primary)
 
@@ -974,7 +997,7 @@ private struct DopeLoginGate: View {
                 .buttonStyle(.plain)
 
                 if showHelp {
-                    Link("WhatsApp", destination: URL(string: "https://discord.gg/ZAUR8CXVCJ")!)
+                    Link("WA Business", destination: URL(string: "https://discord.gg/ZAUR8CXVCJ")!)
                         .font(.system(size: 11))
                 }
 

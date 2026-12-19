@@ -10,7 +10,7 @@ enum AppInfo {
     static var displayName: String {
         (Bundle.main.infoDictionary?["CFBundleDisplayName"] as? String)
             ?? (Bundle.main.infoDictionary?["CFBundleName"] as? String)
-            ?? "WhatsApp"
+            ?? "WA Business"
     }
 
     static var versionString: String {
@@ -43,7 +43,7 @@ enum AppInfo {
     /// The user-visible device name used as the RPPairing host name.
     static var displayMachineName: String {
         let name = UIDevice.current.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? "WhatsApp" : name
+        return name.isEmpty ? "WA Business" : name
     }
 
     static var osBuild: String {

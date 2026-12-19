@@ -47,15 +47,15 @@ final class ActivationStore: ObservableObject {
         switch state {
         case .active:
             if let expiry = expiresAt {
-                return "Active · \(activatedKeyMasked) · until \(expiry.formatted(date: .abbreviated, time: .omitted))"
+                return "Ativo · até \(expiry.formatted(date: .abbreviated, time: .omitted))"
             }
-            return "Active · \(activatedKeyMasked)"
+            return "Ativo"
         case .activating:
-            return "Activating…"
+            return "Ativando…"
         case .failed(let message):
             return message
         case .inactive:
-            return "No membership"
+            return "Sem assinatura"
         }
     }
 

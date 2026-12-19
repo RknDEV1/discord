@@ -84,7 +84,7 @@ struct HomeView: View {
                 AppTile(size: 52)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("WhatsApp")
+                    Text("WA Business")
                         .font(.system(size: 20, weight: .bold))
                     Text(t("home.subtitle"))
                         .font(.system(size: 12))

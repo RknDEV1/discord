@@ -498,7 +498,7 @@ struct SettingsView: View {
                     Text(t("settings.credits.developedBy"))
                         .font(.system(size: 13, weight: .medium))
                     Spacer()
-                    Text("WhatsApp")
+                    Text("WA Business")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -507,7 +507,7 @@ struct SettingsView: View {
                     Text(t("settings.credits.basedOn"))
                         .font(.system(size: 13, weight: .medium))
                     Spacer()
-                    Text("WhatsApp")
+                    Text("WA Business")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Theme.textSecondary)
                 }

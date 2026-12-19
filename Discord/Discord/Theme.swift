@@ -99,19 +99,41 @@ extension View {
 
 struct AppTile: View {
     var size: CGFloat = 52
-    var letter: String = "D" // kept for call sites; the dope logo replaces it
+    var letter: String = "W" // fallback glyph if the icon cannot be loaded
+
+    private var logo: UIImage? {
+        if let image = UIImage(named: "DopeLogo") { return image }
+        if let url = Bundle.main.url(forResource: "DopeLogo", withExtension: "png"),
+           let image = UIImage(contentsOfFile: url.path) {
+            return image
+        }
+        return nil
+    }
 
     var body: some View {
-        Image("DopeLogo")
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.6)
-            )
-            .accessibilityHidden(true)
+        ZStack {
+            if let logo {
+                Image(uiImage: logo)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                LinearGradient(
+                    colors: [Color(hex: 0x25D366), Color(hex: 0x128C7E)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                Text(letter)
+                    .font(.system(size: size * 0.42, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.6)
+        )
+        .accessibilityHidden(true)
     }
 }
 

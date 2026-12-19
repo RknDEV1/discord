@@ -215,36 +215,33 @@ struct MTBannerPanel<Content: View>: View {
 // MARK: - Animated banner (the injector ships animated GIF banners)
 
 enum GIFResource: String {
-    case fluorite = "fluorite"
-    case aurora = "aurora"
     case bkebe = "bkebe"
     case dope1black = "dope1black"
     case dope2white = "dope2white"
-    case eyesbanner = "eyesbanner"
     case evergarden2 = "evergarden2"
+    case eyesbanner = "eyesbanner"
+
+    /// Every banner GIF that is actually bundled with the app. Keeping this
+    /// list limited to real files means the picker never offers an option
+    /// whose preview would render empty.
+    static let allBanners: [GIFResource] = [
+        .bkebe, .dope1black, .dope2white, .evergarden2, .eyesbanner
+    ]
 
     static func fromString(_ s: String) -> GIFResource {
-        switch s {
-        case "fluorite.gif": return .fluorite
-        case "aurora.gif": return .aurora
-        case "dope1black.gif": return .dope1black
-        case "dope2white.gif": return .dope2white
-        case "eyesbanner.gif": return .eyesbanner
-        case "evergarden2.gif": return .evergarden2
-        case "bkebe.gif": return .bkebe
-        default: return .bkebe
-        }
+        let name = (s as NSString).deletingPathExtension.lowercased()
+        return GIFResource(rawValue: name) ?? .bkebe
     }
+
+    var fileName: String { "\(rawValue).gif" }
 
     var title: String {
         switch self {
-        case .fluorite: return "Florite"
-        case .aurora: return "Aurora"
         case .bkebe: return "Banner animado"
-        case .dope1black: return "WhatsApp - Black"
-        case .dope2white: return "WhatsApp - White"
+        case .dope1black: return "WA Business - Black"
+        case .dope2white: return "WA Business - White"
+        case .evergarden2: return "WA Business 8.0"
         case .eyesbanner: return "Eyes Banner"
-        case .evergarden2: return "WhatsApp 8.0"
         }
     }
 }
@@ -324,6 +321,57 @@ struct AnimatedGIFView: View {
         images = frames
         duration = total
         frame = 0
+    }
+}
+
+/// Lightweight first-frame preview used by the banner picker so opening the
+/// sheet does not decode every frame of every GIF at once.
+struct GIFThumbnailView: View {
+    let resource: GIFResource
+    var width: CGFloat = 92
+    var height: CGFloat = 42
+
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(Color.white.opacity(0.07))
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: "film.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.6)
+        )
+        .onAppear(perform: load)
+    }
+
+    private func load() {
+        guard image == nil else { return }
+        let name = resource.rawValue
+        DispatchQueue.global(qos: .userInitiated).async {
+            let thumbnail: UIImage?
+            if let url = Bundle.main.url(forResource: name, withExtension: "gif"),
+               let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+               let cg = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+                thumbnail = UIImage(cgImage: cg)
+            } else {
+                thumbnail = nil
+            }
+            DispatchQueue.main.async {
+                if let thumbnail { image = thumbnail }
+            }
+        }
     }
 }
 

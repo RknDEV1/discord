@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>WhatsApp</string>
+    <string>WA Business</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>WhatsApp</string>
+    <string>WA Business</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -24,7 +24,7 @@
     <array>
         <dict>
             <key>CFBundleTypeName</key>
-            <string>WhatsApp Patch Package</string>
+            <string>WA Business Patch Package</string>
             <key>CFBundleTypeRole</key>
             <string>Editor</string>
             <key>LSHandlerRank</key>
@@ -54,7 +54,7 @@
                 <string>public.data</string>
             </array>
             <key>UTTypeDescription</key>
-            <string>WhatsApp Patch Package</string>
+            <string>WA Business Patch Package</string>
             <key>UTTypeIdentifier</key>
             <string>com.zada.discord.patch-package</string>
             <key>UTTypeTagSpecification</key>
@@ -81,7 +81,7 @@
         <string>_aircardprobe._tcp</string>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>WhatsApp advertises the pairing host on your local network so this iPhone can pair with itself in Developer Mode.</string>
+    <string>WA Business advertises the pairing host on your local network so this iPhone can pair with itself in Developer Mode.</string>
     <key>UIBackgroundModes</key>
     <array>
         <string>audio</string>
@@ -91,7 +91,7 @@
         <string>com.apple.mobile.MobileHouseArrest.pairing.*</string>
     </array>
     <key>NSDocumentsFolderUsageDescription</key>
-    <string>WhatsApp reads and writes .3105 packages and pairing files in Documents.</string>
+    <string>WA Business reads and writes .3105 packages and pairing files in Documents.</string>
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>LSSupportsOpeningDocumentsInPlace</key>

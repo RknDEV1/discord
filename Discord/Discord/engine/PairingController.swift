@@ -200,7 +200,7 @@ final class PairingController: ObservableObject {
             data = try? Data(contentsOf: url, options: .mappedIfSafe)
         }
         guard let data, !data.isEmpty else {
-            throw PatchServiceError.noAccess("\(url.lastPathComponent) is empty or could not be read. Copy it into On My iPhone › WhatsApp first, then import again.")
+            throw PatchServiceError.noAccess("\(url.lastPathComponent) is empty or could not be read. Copy it into On My iPhone › WA Business first, then import again.")
         }
 
         // A real pairing file is a plist with a UDID and host identity keys.
@@ -380,7 +380,7 @@ final class PairingController: ObservableObject {
             guard self.isRunning else { return }
             log("pairing: local network probe finished (authorized=\(authorized))", level: .info)
             guard authorized else {
-                let detail = "Local Network access is off. Enable it in Settings › Apps › WhatsApp › Local Network, then start pairing again."
+                let detail = "Local Network access is off. Enable it in Settings › Apps › WA Business › Local Network, then start pairing again."
                 self.status = .failed(detail)
                 self.errorMessage = detail
                 self.keepAlive.cancel()
@@ -629,7 +629,7 @@ final class PairingController: ObservableObject {
             guard let self else { return }
             // -65555 is kDNSServiceErr_PolicyDenied: the Local Network switch.
             let detail = code == -65555
-                ? "Local Network access is off. Enable it in Settings › Apps › WhatsApp › Local Network, then start pairing again."
+                ? "Local Network access is off. Enable it in Settings › Apps › WA Business › Local Network, then start pairing again."
                 : "Could not publish the pairing service (Bonjour error \(code)). Check Wi-Fi and the Local Network permission."
             self.status = .failed(detail)
             self.errorMessage = detail
