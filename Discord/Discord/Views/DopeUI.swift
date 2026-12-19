@@ -577,23 +577,17 @@ enum DopeTab: Int, CaseIterable, Hashable {
 }
 
 /// Port of MTTabGlassView + MTTabButton: blur material, blue glass wash,
-/// specular edge, rim and accent focus. Mirrors the injector's
-/// `main.tabBar`/`main.tabBarReveal`/`arrows.bob` behaviour: the bar
-/// auto-hides to a peeking sliver after 3 s, a floating chevron button and
-/// an upward pan reveal it again, and it never disappears completely.
+/// specular edge, rim and accent focus. The category bar stays docked at the
+/// bottom at all times so Funções, Partidas and Info are always reachable
+/// without a floating reveal control.
 struct DopeTabBar: View {
     @Binding var selection: DopeTab
 
     @Environment(\.t) private var t
     @AppStorage("dope.accentHex") private var accentHex: Int = 0x6C9BFF
     @State private var dragging = false
-    @State private var isExpanded = true
-    @State private var panRevealing = false
-    @State private var revealTimer: Timer?
-    @State private var bob = false
 
     private let barHeight: CGFloat = 56
-    private let peekHeight: CGFloat = 16
     private let containerHeight: CGFloat = 64
 
     private var accent: Color {
@@ -615,32 +609,13 @@ struct DopeTabBar: View {
             ZStack(alignment: .bottom) {
                 tabBarPanel(column: column)
                     .frame(height: barHeight)
-                    .offset(y: isExpanded ? 0 : (barHeight - peekHeight))
                     .frame(height: containerHeight, alignment: .bottom)
-                    .clipped()
-                    .allowsHitTesting(isExpanded)
-
-                if !isExpanded {
-                    revealButton
-                        .offset(y: bob ? -4 : -1)
-                        .transition(.scale(scale: 0.72).combined(with: .opacity))
-                        .zIndex(2)
-                }
             }
             .frame(width: width, height: containerHeight, alignment: .bottom)
             .contentShape(Rectangle())
             .simultaneousGesture(
                 DragGesture(minimumDistance: 8)
                     .onChanged { gesture in
-                        if panRevealing { return }
-                        if !isExpanded {
-                            if gesture.translation.height < -12,
-                               abs(gesture.translation.height) > abs(gesture.translation.width) {
-                                panRevealing = true
-                                expand()
-                            }
-                            return
-                        }
                         if abs(gesture.translation.height) > abs(gesture.translation.width) * 1.2 {
                             return
                         }
@@ -657,34 +632,14 @@ struct DopeTabBar: View {
                             selection = candidate
                         }
                     }
-                    .onEnded { gesture in
+                    .onEnded { _ in
                         dragging = false
-                        if panRevealing {
-                            panRevealing = false
-                            return
-                        }
-                        if isExpanded {
-                            scheduleHide()
-                        } else if gesture.translation.height < -16 {
-                            expand()
-                        }
                     }
             )
         }
         .frame(height: containerHeight)
         .padding(.horizontal, 14)
-        .padding(.bottom, isExpanded ? 4 : 0)
-        .onAppear {
-            isExpanded = true
-            scheduleHide()
-        }
-        .onDisappear {
-            revealTimer?.invalidate()
-            revealTimer = nil
-        }
-        .onChange(of: selection) { _ in
-            scheduleHide()
-        }
+        .padding(.bottom, 4)
     }
 
     private func tabBarPanel(column: CGFloat) -> some View {
@@ -781,60 +736,12 @@ struct DopeTabBar: View {
         .shadow(color: Color.black.opacity(0.34), radius: 14, y: 5)
     }
 
-    private var revealButton: some View {
-        Button {
-            MTHaptics.tap()
-            expand()
-        } label: {
-            Image(systemName: "chevron.up")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(
-                    Circle()
-                        .fill(Color(hex: 0x12141C).opacity(0.95))
-                )
-                .overlay(
-                    Circle()
-                        .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.8)
-                )
-                .shadow(color: Color.black.opacity(0.45), radius: 8, y: 3)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Mostrar categorias")
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
-                bob = true
-            }
-        }
-    }
-
-    private func expand() {
-        revealTimer?.invalidate()
-        revealTimer = nil
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) {
-            isExpanded = true
-        }
-        scheduleHide()
-    }
-
-    private func scheduleHide() {
-        revealTimer?.invalidate()
-        revealTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: false) { _ in
-            withAnimation(.easeOut(duration: 0.34)) {
-                isExpanded = false
-            }
-        }
-    }
-
     private func select(_ tab: DopeTab) {
-        if tab != selection {
-            MTHaptics.select()
-            withAnimation(.interactiveSpring(response: 0.32, dampingFraction: 0.84)) {
-                selection = tab
-            }
+        guard tab != selection else { return }
+        MTHaptics.select()
+        withAnimation(.interactiveSpring(response: 0.32, dampingFraction: 0.84)) {
+            selection = tab
         }
-        expand()
     }
 }
 
