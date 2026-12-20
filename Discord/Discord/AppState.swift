@@ -65,7 +65,6 @@ final class AppState: ObservableObject {
     }
 
     @Published var showSettings = false
-    @Published var showActivation = false
     @Published var showNotices = false
     @Published var kernelRunning = false
     @Published var kernelOutcome: Bool?
@@ -76,7 +75,6 @@ final class AppState: ObservableObject {
     @Published var serverAuthorized: Bool = false
     @Published var apiAuthorized: Bool = false
 
-    let activation = ActivationStore()
     let patches = PatchController()
     let pairing = PairingController.shared
     let log = AppLog.shared
@@ -188,19 +186,13 @@ final class AppState: ObservableObject {
     // MARK: - Actions
 
     func setPatch(_ product: PatchProduct, enabled: Bool) {
-        guard activation.isActivated else {
-            log.append("ui: activation required before patching", level: .warning)
-            showActivation = true
-            return
-        }
-        patches.setEnabled(
-            enabled,
-            product: product,
-            target: patchTarget,
-            allowKernel: kernelApplicable
-        )
-    }
-
+    patches.setEnabled(
+        enabled,
+        product: product,
+        target: patchTarget,
+        allowKernel: kernelApplicable
+    )
+}
     func refreshPatches() {
         patches.refresh(target: patchTarget)
     }
