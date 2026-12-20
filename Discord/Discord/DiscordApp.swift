@@ -41,7 +41,6 @@ struct DiscordApp: App {
             }
             .environmentObject(state)
             .environmentObject(state.patches)
-            .environmentObject(state.activation)
             .environmentObject(state.pairing)
             .environmentObject(state.log)
             .environmentObject(RemotePatches.shared)
