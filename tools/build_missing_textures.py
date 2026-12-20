@@ -1,18 +1,21 @@
-"""Build the two avatar texture bundles that have no original dope payload.
+"""Build the avatar texture bundles that have no original dope payload.
 
-The updated injector lists two extra texture rows:
+The updated injector lists extra texture rows:
 
     textura 5                 -> texture_bob_esponja
     textura 1 passe + segundo -> texture_mickey
+    freestyle                 -> texture_freestyle
 
-No upstream bundle exists for either row (the old dope server only hosted
-sielzada/mordecai/spider/alienx and the new injector ships no download URL for
-the extra rows). This script recolours the UV maps of dope's Alien-X Avatar-66
-bundle into themed palettes so both rows have a real, loadable bundle that can
-be packaged by `tools/build_textures.py`:
+No upstream bundle is reachable for these rows (the old dope server only
+hosted sielzada/mordecai/spider/alienx and is now offline, and the newer
+injector resolves its payloads from an authenticated backend). This script
+recolours the UV maps of dope's Alien-X Avatar-66 bundle into themed palettes
+so every row has a real, loadable bundle that can be packaged by
+`tools/build_textures.py`:
 
     tools/dope_payloads/bob_esponja
     tools/dope_payloads/mickey
+    tools/dope_payloads/freestyle
 
 Run:  python tools/build_missing_textures.py
 Dependencies: UnityPy, numpy, Pillow (same as the historical Kaneki/Baji
@@ -191,6 +194,73 @@ def recolor_body(img, palette):
             dot = mask_ellipse(size, (cx - 9, cy - 9, cx + 9, cy + 9), 1.5)
             rgb = mix(rgb, white, dot * 0.8)
 
+    elif palette == "freestyle":
+        # Neon streetwear: cyan base, orange jacket, violet trousers and lime
+        # accents. The UV islands mirror the bob/mickey outfit masks so the
+        # result remains a full, coherent skin instead of random colouring.
+        cyan = np.stack([lum * 0.22 + 24, lum * 0.45 + 138, lum * 0.52 + 176], axis=2)
+        orange = np.stack([lum * 0.30 + 232, lum * 0.38 + 126, lum * 0.10 + 18], axis=2)
+        violet = np.stack([lum * 0.24 + 62, lum * 0.16 + 24, lum * 0.32 + 118], axis=2)
+        deep_violet = np.stack([lum * 0.14 + 26, lum * 0.10 + 12, lum * 0.22 + 58], axis=2)
+        lime = np.stack([lum * 0.22 + 190, lum * 0.30 + 220, lum * 0.12 + 48], axis=2)
+        hot_pink = np.stack([lum * 0.20 + 220, lum * 0.10 + 32, lum * 0.24 + 112], axis=2)
+        rgb = cyan
+
+        shirt = np.maximum(
+            mask_poly(size, [(8, 0), (155, 0), (150, 128), (12, 128)], 2),
+            mask_rect(size, (158, 0, 360, 135), 2),
+        )
+        pants = np.maximum(
+            mask_poly(size, [(12, 128), (150, 128), (156, 246), (8, 246)], 2),
+            mask_rect(size, (158, 135, 360, 246), 2),
+        )
+        legs = mask_rect(size, (158, 246, 378, 512), 2)
+        socks = legs * mask_rect(size, (0, 445, 512, 485), 1)
+        shoes = legs * mask_rect(size, (0, 485, 512, 512), 1)
+        side = mask_rect(size, (378, 232, 512, 388), 2)
+
+        rgb = mix(rgb, orange, shirt)
+        rgb = mix(rgb, violet, np.maximum(pants, np.maximum(legs, side)))
+        rgb = mix(rgb, white, socks)
+        rgb = mix(rgb, deep_violet, shoes)
+
+        belt = np.maximum(
+            mask_rect(size, (10, 124, 154, 134), 1),
+            mask_rect(size, (158, 130, 360, 140), 1),
+        )
+        rgb = mix(rgb, deep_violet, belt)
+
+        # Cup-shaped emblem on the chest and a neon zip strip down the jacket.
+        chest_emblem = mask_ellipse(size, (52, 44, 104, 96), 1.5)
+        rgb = mix(rgb, hot_pink, chest_emblem)
+        chest_star = mask_poly(
+            size,
+            [(78, 48), (86, 66), (104, 70), (90, 82), (94, 100), (78, 90),
+             (62, 100), (66, 82), (52, 70), (70, 66)],
+            0.8,
+        )
+        rgb = mix(rgb, lime, chest_star)
+        zip_strip = np.maximum(
+            mask_rect(size, (216, 0, 224, 134), 0.6),
+            mask_rect(size, (22, 4, 28, 124), 0.6),
+        )
+        rgb = mix(rgb, lime, zip_strip)
+
+        # Diagonal neon leg stripes and cyan shoes soles.
+        for stripe_y in (438, 470):
+            stripe = mask_rect(size, (158, stripe_y, 378, stripe_y + 5), 0.5) * legs
+            rgb = mix(rgb, hot_pink, stripe)
+        soles = legs * mask_rect(size, (0, 500, 512, 509), 0.5)
+        rgb = mix(rgb, cyan, soles)
+
+        # Graffiti-style dots on the trousers.
+        for cx, cy in ((205, 170), (285, 185), (235, 225)):
+            dot = mask_ellipse(size, (cx - 10, cy - 10, cx + 10, cy + 10), 1.5)
+            rgb = mix(rgb, lime, dot * 0.85)
+
+        paint_mask = np.clip(1 - np.maximum.reduce([shirt, pants, legs, side]), 0, 1)
+        rgb = add_pores(rgb, paint_mask, 31, 80, 2, 6, shade=(0.55, 0.55, 0.60))
+
     else:
         raise ValueError(palette)
 
@@ -251,6 +321,32 @@ def recolor_head(img, palette):
         ], axis=1)
 
         iris_color = (0.20, 0.18, 0.20)
+    elif palette == "freestyle":
+        cyan = np.stack([lum * 0.28 + 28, lum * 0.46 + 140, lum * 0.52 + 178], axis=2)
+        violet = np.stack([lum * 0.18 + 36, lum * 0.14 + 20, lum * 0.30 + 82], axis=2)
+        total = np.clip(
+            np.maximum(skin.astype(np.float32) * main, beard_dark.astype(np.float32) * beard_zone),
+            0,
+            1,
+        )
+        rgb = mix(rgb, cyan, total)
+        rgb = mix(rgb, violet, total * 0.35 * mask_rect(size, (0, 280, 512, 380), 8))
+
+        # Neon face paint stripe across the eyes and a pink brow accent.
+        stripe = (
+            (yy > 118)
+            & (yy < 142)
+            & (xx > 92)
+            & (xx < 420)
+            & (np.abs((xx - 256) / 164.0) + np.abs((yy - 130) / 26.0) < 1.0)
+        )
+        rgb[stripe] = rgb[stripe] * 0.15 + np.array([236.0, 64.0, 162.0], dtype=np.float32) * 0.85
+        brows = (lum < 95) & (yy > 128) & (yy < 198) & (xx > 120) & (xx < 390)
+        brow_color = np.array([24.0, 18.0, 72.0], dtype=np.float32) + lum[:, :, None] * 0.12
+        rgb = np.where(brows[:, :, None], brow_color, rgb)
+        rgb = add_pores(rgb, total, 17, 48, 2, 7, shade=(0.55, 0.55, 0.65))
+
+        iris_color = (0.85, 0.95, 0.20)
     else:
         raise ValueError(palette)
 
@@ -259,9 +355,9 @@ def recolor_head(img, palette):
         iris = (dist < 24) & (lum < 160) & (lum > 25)
         base = lum[iris]
         rgb[iris] = np.stack([
-            base * iris_color[0] + (16 if palette == "mickey" else 0),
-            base * iris_color[1] + (14 if palette == "mickey" else 25),
-            base * iris_color[2] + (18 if palette == "mickey" else 45),
+            base * iris_color[0] + (16 if palette in ("mickey", "freestyle") else 0),
+            base * iris_color[1] + (14 if palette in ("mickey", "freestyle") else 25),
+            base * iris_color[2] + (18 if palette == "mickey" else (72 if palette == "freestyle" else 45)),
         ], axis=1)
 
     a[:, :, :3] = rgb
@@ -282,6 +378,13 @@ def recolor_hair(img, palette):
     elif palette == "mickey":
         black = np.stack([lum * 0.10 + 12, lum * 0.10 + 12, lum * 0.11 + 16], axis=2)
         rgb = mix(rgb, black, mask)
+    elif palette == "freestyle":
+        purple = np.stack([lum * 0.34 + 150, lum * 0.18 + 24, lum * 0.44 + 190], axis=2)
+        rgb = mix(rgb, purple, mask)
+        yy, xx = np.ogrid[:h, :w]
+        streaks = (((xx + yy) // 34) % 3 == 0).astype(np.float32) * mask
+        cyan = np.stack([lum * 0.24 + 24, lum * 0.50 + 168, lum * 0.52 + 196], axis=2)
+        rgb = mix(rgb, cyan, np.clip(streaks, 0, 1) * 0.8)
     else:
         raise ValueError(palette)
     a[:, :, :3] = rgb
@@ -364,7 +467,11 @@ def main():
         if set(originals) != set(TEXTURES):
             raise SystemExit(f"base textures missing: {set(TEXTURES) - set(originals)}")
 
-        for name, palette in (("bob_esponja", "bob"), ("mickey", "mickey")):
+        for name, palette in (
+            ("bob_esponja", "bob"),
+            ("mickey", "mickey"),
+            ("freestyle", "freestyle"),
+        ):
             head = recolor_head(originals[HEAD].copy(), palette)
             hair = recolor_hair(originals[HAIR].copy(), palette)
             body = recolor_body(originals[BODY].copy(), palette)
@@ -376,7 +483,7 @@ def main():
             dst.write_bytes(blob)
             print(f"built {dst.name}: {len(blob)} B")
 
-        for name in ("bob_esponja", "mickey"):
+        for name in ("bob_esponja", "mickey", "freestyle"):
             verify_bundle((PAYLOADS / name).read_bytes(), name, originals, temp_dir)
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)

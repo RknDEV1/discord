@@ -217,7 +217,10 @@ enum FreeFireCatalog {
                      packageNames: ["texture_bob_esponja"], badge: nil, noteKey: nil),
         PatchProduct(id: "texture_mickey", titleKey: "dope.tex.mickey", subtitleKey: "dope.sub.alok",
                      category: .texture, tab: nil, slot: .texture,
-                     packageNames: ["texture_mickey"], badge: nil, noteKey: nil)
+                     packageNames: ["texture_mickey"], badge: nil, noteKey: nil),
+        PatchProduct(id: "texture_freestyle", titleKey: "dope.tex.freestyle", subtitleKey: "dope.sub.alok",
+                     category: .texture, tab: nil, slot: .texture,
+                     packageNames: ["texture_freestyle"], badge: nil, noteKey: nil)
     ]
 
     private static let legacyProducts: [PatchProduct] = [
