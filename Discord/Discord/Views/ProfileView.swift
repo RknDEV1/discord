@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ProfileView: View {
     @EnvironmentObject private var state: AppState
-    @EnvironmentObject private var activation: ActivationStore
     @Environment(\.t) private var t
 
     var body: some View {
