@@ -312,85 +312,111 @@ private struct DopeSectionLabel: View {
 
 // MARK: - Functions page
 
-private struct DopeFunctionsView: View {
+private struct DopeInfoView: View {
     @EnvironmentObject private var state: AppState
-    @EnvironmentObject private var patches: PatchController
     @Binding var banner: String
+    @Binding var showBannerPicker: Bool
 
-    @State private var mode = 0
-    @AppStorage("dope.accentHex") private var accentHex: Int = 0x6C9BFF
+    @State private var showAccentPicker = false
+    @AppStorage("dope.accentHex") private var accentHex: Int = 0xD94CFF
 
-    private var accent: Color { Color(hex: UInt32(accentHex)) }
-
-    private var headshotProducts: [PatchProduct] {
-        let hsIDs = ["dope_hs_pescoco", "dope_hs_alto", "dope_hs_peito"]
-        let antennaIDs = [
-            "dope_hs_alto_antena", "dope_hs_pescoco_antena",
-            "dope_hs_barriga_antena", "dope_antena_mao"
-        ]
-        let ids = mode == 0 ? hsIDs : antennaIDs
-        return ids.compactMap { FreeFireCatalog.product(id: $0) }
+    private var accent: Color {
+        Color(hex: UInt32(accentHex))
     }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: 14) {
+            VStack(spacing: 16) {
+                HStack(spacing: 13) {
+                    AppTile(size: 58)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("EVERGARDEN")
+                            .font(.system(size: 21, weight: .heavy))
+                        Text("Device information")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Spacer()
+                    CircleIconButton(systemName: "gearshape.fill") {
+                        state.showSettings = true
+                    }
+                }
+
+                VStack(spacing: 0) {
+                    InfoRow(icon: "iphone", title: "Device", value: state.deviceModel)
+                    Divider().background(Theme.border)
+                    InfoRow(icon: "gearshape", title: "iOS version", value: state.deviceOS)
+                    Divider().background(Theme.border)
+                    InfoRow(
+                        icon: "checkmark.shield",
+                        title: "Kernel compatibility",
+                        value: state.exploitStatus == .unsupported ? "Unsupported" : "Available",
+                        valueColor: state.exploitStatus == .unsupported ? Theme.red : Theme.green
+                    )
+                    Divider().background(Theme.border)
+                    InfoRow(icon: "square.stack.3d.up", title: "Installed patches", value: "\(state.packageCount)")
+                    Divider().background(Theme.border)
+                    InfoRow(icon: "archivebox", title: "Backups", value: "\(state.backupCount)")
+                }
+                .padding(.horizontal, 14)
+                .dopeGlass(radius: 18)
+
+                HStack(spacing: 10) {
+                    Button {
+                        showAccentPicker = true
+                        MTHaptics.tap()
+                    } label: {
+                        Label("Accent color", systemImage: "paintpalette")
+                            .font(.system(size: 12, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 48)
+                    }
+                    .buttonStyle(MTGlassButtonStyle(radius: 14, tint: accent))
+
+                    Button {
+                        showBannerPicker = true
+                        MTHaptics.tap()
+                    } label: {
+                        Label("Change banner", systemImage: "photo")
+                            .font(.system(size: 12, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 48)
+                    }
+                    .buttonStyle(MTGlassButtonStyle(radius: 14, tint: accent))
+                }
+
+                Button {
+                    MTHaptics.tap()
+                    if let product = FreeFireCatalog.product(id: "ever_reset_guest") {
+                        state.setPatch(product, enabled: true)
+                    }
+                } label: {
+                    Label("Reset guest", systemImage: "arrow.counterclockwise")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 48)
+                }
+                .buttonStyle(MTGlassButtonStyle(radius: 14, tint: accent))
+
                 MTBannerPanel {
-                    AnimatedGIFView(resource: GIFResource.fromString(banner), aspect: 2.05)
+                    AnimatedGIFView(resource: GIFResource.fromString(banner), aspect: 2.1)
                 }
 
-                VStack(spacing: 10) {
-                    HStack(spacing: 10) {
-                        Text(DS.functions)
-                            .font(.system(size: 21, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.white)
-                            .tracking(0.2)
-                        Spacer(minLength: 8)
-                        Button {
-                            MTHaptics.select()
-                            withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
-                                mode = mode == 0 ? 1 : 0
-                            }
-                        } label: {
-                            Text("hs")
-                                .font(.system(size: 10, weight: .heavy, design: .rounded))
-                                .foregroundStyle(.white)
-                                .frame(width: 28, height: 28)
-                                .background {
-                                    ZStack {
-                                        Circle().fill(.ultraThinMaterial)
-                                        Circle().fill(Color(hex: 0x142642).opacity(0.82))
-                                        Circle().fill(accent.opacity(mode == 0 ? 0.12 : 0.26))
-                                        Circle().strokeBorder(
-                                            accent.opacity(mode == 0 ? 0.55 : 0.92),
-                                            lineWidth: 1
-                                        )
-                                    }
-                                }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Alternar modo HS / HS com antena")
-                    }
-                    .padding(.horizontal, 2)
-
-                    VStack(spacing: 9) {
-                        ForEach(headshotProducts) { product in
-                            DopeFunctionRow(
-                                product: product,
-                                status: patches.status(for: product),
-                                busy: patches.busyProductID == product.id,
-                                tint: accent
-                            ) { enabled in
-                                state.setPatch(product, enabled: enabled)
-                            }
-                            .disabled(patches.isBusy)
-                        }
-                    }
-                }
+                Text("EVERGARDEN • \(state.version)")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+        }
+        .sheet(isPresented: $showAccentPicker) {
+            ColorPicker("Accent color", selection: Binding(
+                get: { accent },
+                set: { accentHex = $0.dopeHex }
+            ))
+            .padding()
+            .presentationDetents([.height(180)])
         }
     }
 }
