@@ -25,9 +25,7 @@ struct MainTabView: View {
         .sheet(isPresented: $state.showSettings) {
             SettingsView()
         }
-        .sheet(isPresented: $state.showActivation) {
-            ActivationSheet()
-        }
+        
         .sheet(isPresented: $state.showNotices) {
             NoticesSheet()
         }
@@ -44,12 +42,11 @@ struct MainTabView: View {
         .onChange(of: state.pairing.hasPairingFile) { _ in
             state.refreshPatches()
         }
-        .onChange(of: scenePhase) { phase in
-            guard phase == .active else { return }
-            state.activation.revalidate()
-            state.pairing.refresh()
-            state.refreshPatches()
-        }
+        .onChange(of: scenePhase) {
+    guard scenePhase == .active else { return }
+    state.pairing.refresh()
+    state.refreshPatches()
+}
     }
 }
 
@@ -94,9 +91,6 @@ struct HomeView: View {
                 Spacer(minLength: 4)
 
                 HStack(spacing: 8) {
-                    CircleIconButton(systemName: "gift.fill") {
-                        state.showActivation = true
-                    }
                     CircleIconButton(systemName: "gearshape.fill") {
                         state.showSettings = true
                     }
