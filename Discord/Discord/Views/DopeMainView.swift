@@ -17,7 +17,6 @@ struct DopeMainView: View {
     @StateObject private var toasts = MTToastCenter()
     @State private var tab: DopeTab = .functions
     @State private var showBannerPicker = false
-    @State private var showGate = false
     @State private var swipeDirection: CGFloat = 1
 
     @State private var hudName: String?
@@ -61,16 +60,11 @@ struct DopeMainView: View {
         .environmentObject(toasts)
         .modifier(MTToastHost(center: toasts))
         .sheet(isPresented: $state.showSettings) { SettingsView() }
-        .sheet(isPresented: $state.showActivation) { ActivationSheet() }
         .sheet(isPresented: $showBannerPicker) { DopeBannerPicker(selection: $banner)
                 .environmentObject(toasts)
                 .presentationDetents([.fraction(0.82), .large])
                 .presentationDragIndicator(.visible) }
-        .overlay {
-            if showGate {
-                DopeLoginGate(isPresented: $showGate)
-            }
-        }
+      
         .overlay {
             if hudVisible, let name = hudName {
                 DopeProcessDialog(
@@ -101,7 +95,6 @@ struct DopeMainView: View {
         }
         .onAppear {
             state.refreshPatches()
-            showGate = !state.activation.isActivated
             let normalized = GIFResource.fromString(banner).fileName
             if banner != normalized { banner = normalized }
         }
@@ -943,228 +936,6 @@ private struct DopeBannerPicker: View {
             .frame(maxHeight: .infinity)
         }
         .padding(16)
-    }
-}
-
-// MARK: - Login gate (ASStatusView states)
-
-private struct DopeLoginGate: View {
-    @Binding var isPresented: Bool
-    @EnvironmentObject private var state: AppState
-
-    @State private var key = ""
-    @State private var reveal = false
-    @State private var checking = false
-    @State private var success = false
-    @State private var error: String?
-    @State private var showHelp = false
-    @State private var shake: CGFloat = 0
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(0.66).ignoresSafeArea()
-
-            VStack(spacing: 16) {
-                AppTile(size: 62)
-
-                Text("WA Business")
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.primary)
-
-                if success {
-                    MTSuccessBadge(symbol: "checkmark", size: 54, tint: Theme.green)
-                    Text("Key ativada")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.green)
-                } else {
-                    Text(DS.loginTitle)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textSecondary)
-
-                    keyField
-
-                    if let error {
-                        Text(error)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(Theme.red)
-                            .multilineTextAlignment(.center)
-                    }
-
-                    Button(action: submit) {
-                        Text(checking ? "Verificando..." : DS.enter)
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 46)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(Theme.dopeBlue)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.7)
-                            )
-                            .opacity(checking ? 0.75 : 1)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(checking)
-                }
-
-                Button {
-                    MTHaptics.tap()
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        showHelp.toggle()
-                    }
-                } label: {
-                    Text(DS.loginHelp)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.dopeBlue)
-                }
-                .buttonStyle(.plain)
-
-                if showHelp {
-                    Link("WA Business", destination: URL(string: "https://discord.gg/ZAUR8CXVCJ")!)
-                        .font(.system(size: 11))
-                }
-
-                Button(DS.cancel) {
-                    MTHaptics.tap()
-                    isPresented = false
-                }
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textSecondary)
-                .buttonStyle(.plain)
-            }
-            .padding(24)
-            .background {
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(hex: 0x0C0C10).opacity(0.52))
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.16), Color.clear],
-                            startPoint: .top,
-                            endPoint: .center
-                        )
-                    )
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.8)
-            }
-            .overlay(alignment: .top) {
-                Capsule()
-                    .fill(Theme.dopeBlue)
-                    .frame(width: 44, height: 3)
-                    .padding(.top, 10)
-            }
-            .modifier(MTShakeEffect(animatableData: shake))
-            .padding(.horizontal, 24)
-            .shadow(color: Color.black.opacity(0.45), radius: 30, y: 14)
-
-            if checking {
-                Color.black.opacity(0.30).ignoresSafeArea()
-
-                MTHUDView(
-                    title: "Verificando...",
-                    detail: "Validando sua key",
-                    kind: .indeterminate,
-                    square: true
-                )
-                .transition(.opacity.combined(with: .scale(scale: 0.94)))
-                .zIndex(2)
-            }
-        }
-        .transition(.opacity)
-    }
-
-    private var keyField: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "key.fill")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Theme.dopeBlue)
-
-            Group {
-                if reveal {
-                    TextField(DS.keyMask, text: $key)
-                } else {
-                    SecureField(DS.keyMask, text: $key)
-                }
-            }
-            .textInputAutocapitalization(.characters)
-            .autocorrectionDisabled()
-            .font(.system(size: 13, design: .monospaced))
-
-            Button {
-                MTHaptics.tap()
-                withAnimation(.easeInOut(duration: 0.16)) {
-                    reveal.toggle()
-                }
-            } label: {
-                Image(systemName: reveal ? "eye.slash.fill" : "eye.fill")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            .buttonStyle(.plain)
-
-            Button {
-                if let value = UIPasteboard.general.string {
-                    key = value.trimmingCharacters(in: .whitespacesAndNewlines)
-                    MTHaptics.tap()
-                }
-            } label: {
-                Image(systemName: "doc.on.clipboard.fill")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textSecondary)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 12)
-        .frame(height: 46)
-        .background(MTGlassBackground(radius: 14, cut: 12, fill: 0.10))
-    }
-
-    private func submit() {
-        guard !checking else { return }
-        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            fail("Digite uma key válida.")
-            return
-        }
-
-        error = nil
-        withAnimation(.easeOut(duration: 0.18)) {
-            checking = true
-        }
-        state.activation.key = trimmed
-
-        Task { @MainActor in
-            await state.activation.activate()
-            if state.activation.isActivated {
-                withAnimation(.spring(response: 0.38, dampingFraction: 0.76)) {
-                    checking = false
-                    success = true
-                }
-                MTHaptics.success()
-                try? await Task.sleep(nanoseconds: 900_000_000)
-                withAnimation(.easeOut(duration: 0.22)) {
-                    isPresented = false
-                }
-            } else {
-                fail(state.activation.errorMessage ?? "Key inválida.")
-            }
-        }
-    }
-
-    private func fail(_ message: String) {
-        withAnimation(.easeOut(duration: 0.2)) {
-            checking = false
-        }
-        error = message
-        MTHaptics.error()
-        withAnimation(.linear(duration: 0.4)) {
-            shake += 1
-        }
     }
 }
 
