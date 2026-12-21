@@ -305,6 +305,89 @@ private struct DopeSectionLabel: View {
 
 // MARK: - Functions page
 
+private struct DopeFunctionsView: View {
+    @EnvironmentObject private var state: AppState
+    @EnvironmentObject private var patches: PatchController
+    @Binding var banner: String
+
+    @State private var mode = 0
+    @AppStorage("dope.accentHex") private var accentHex: Int = 0x6C9BFF
+
+    private var accent: Color { Color(hex: UInt32(accentHex)) }
+
+    private var headshotProducts: [PatchProduct] {
+        let hsIDs = ["dope_hs_pescoco", "dope_hs_alto", "dope_hs_peito"]
+        let antennaIDs = [
+            "dope_hs_alto_antena", "dope_hs_pescoco_antena",
+            "dope_hs_barriga_antena", "dope_antena_mao"
+        ]
+        let ids = mode == 0 ? hsIDs : antennaIDs
+        return ids.compactMap { FreeFireCatalog.product(id: $0) }
+    }
+
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 14) {
+                MTBannerPanel {
+                    AnimatedGIFView(resource: GIFResource.fromString(banner), aspect: 2.05)
+                }
+
+                VStack(spacing: 10) {
+                    HStack(spacing: 10) {
+                        Text(DS.functions)
+                            .font(.system(size: 21, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white)
+                            .tracking(0.2)
+                        Spacer(minLength: 8)
+                        Button {
+                            MTHaptics.select()
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                                mode = mode == 0 ? 1 : 0
+                            }
+                        } label: {
+                            Text("hs")
+                                .font(.system(size: 10, weight: .heavy, design: .rounded))
+                                .foregroundStyle(.white)
+                                .frame(width: 28, height: 28)
+                                .background {
+                                    ZStack {
+                                        Circle().fill(.ultraThinMaterial)
+                                        Circle().fill(Color(hex: 0x142642).opacity(0.82))
+                                        Circle().fill(accent.opacity(mode == 0 ? 0.12 : 0.26))
+                                        Circle().strokeBorder(
+                                            accent.opacity(mode == 0 ? 0.55 : 0.92),
+                                            lineWidth: 1
+                                        )
+                                    }
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Alternar modo HS / HS com antena")
+                    }
+                    .padding(.horizontal, 2)
+
+                    VStack(spacing: 9) {
+                        ForEach(headshotProducts) { product in
+                            DopeFunctionRow(
+                                product: product,
+                                status: patches.status(for: product),
+                                busy: patches.busyProductID == product.id,
+                                tint: accent
+                            ) { enabled in
+                                state.setPatch(product, enabled: enabled)
+                            }
+                            .disabled(patches.isBusy)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 12)
+        }
+    }
+}
+
 private struct DopeInfoView: View {
     @EnvironmentObject private var state: AppState
     @Binding var banner: String
