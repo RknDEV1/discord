@@ -5,41 +5,22 @@ struct ProfileView: View {
     @Environment(\.t) private var t
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 14) {
-    installProfileRow
-    gameSection
-    noticesRow
-    musicRow
+    ScrollView(showsIndicators: false) {
+        VStack(spacing: 14) {
+            installProfileRow
+            gameSection
+            noticesRow
+            musicRow
 
-    Text(String(format: t("home.footer"), state.version))
-        .font(.system(size: 10, weight: .medium))
-        .foregroundStyle(Theme.textSecondary.opacity(0.7))
-        .padding(.bottom, 16)
-}
-                if activation.isActivated {
-                    Button {
-                        activation.deactivate()
-                    } label: {
-                        Text(t("profile.deactivate"))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.red)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(Theme.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                }
-
-                Text(String(format: t("home.footer"), state.version))
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary.opacity(0.7))
-                    .padding(.bottom, 16)
-            }
-            .padding(.horizontal, Theme.pageInset)
-            .padding(.top, 10)
+            Text(String(format: t("home.footer"), state.version))
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Theme.textSecondary.opacity(0.7))
+                .padding(.bottom, 16)
         }
+        .padding(.horizontal, Theme.pageInset)
+        .padding(.top, 10)
     }
+}
 
     private var membershipCard: some View {
         VStack(spacing: 10) {
