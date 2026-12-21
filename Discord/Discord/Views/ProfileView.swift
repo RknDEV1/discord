@@ -7,14 +7,16 @@ struct ProfileView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 14) {
-                membershipCard
-                licenseCard
-                installProfileRow
-                activateRow
-                gameSection
-                noticesRow
-                musicRow
+    installProfileRow
+    gameSection
+    noticesRow
+    musicRow
 
+    Text(String(format: t("home.footer"), state.version))
+        .font(.system(size: 10, weight: .medium))
+        .foregroundStyle(Theme.textSecondary.opacity(0.7))
+        .padding(.bottom, 16)
+}
                 if activation.isActivated {
                     Button {
                         activation.deactivate()
