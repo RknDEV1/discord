@@ -42,8 +42,8 @@ struct MainTabView: View {
         .onChange(of: state.pairing.hasPairingFile) { _ in
             state.refreshPatches()
         }
-        .onChange(of: scenePhase) {
-    guard scenePhase == .active else { return }
+        .onChange(of: scenePhase) { newPhase in
+    guard newPhase == .active else { return }
     state.pairing.refresh()
     state.refreshPatches()
 }
