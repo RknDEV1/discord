@@ -48,6 +48,7 @@ struct DiscordApp: App {
             .environment(\.locale, state.language.locale)
             .preferredColorScheme(state.appearance.colorScheme)
             .onAppear {
+                state.refreshPatches()
                 state.pairing.refresh()
             }
         }
