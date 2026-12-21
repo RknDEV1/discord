@@ -4,6 +4,48 @@ struct ProfileView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.t) private var t
 
+    var body: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 14) {
+                installProfileRow
+                gameSection
+                noticesRow
+                musicRow
+
+                Text(String(format: t("home.footer"), state.version))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary.opacity(0.7))
+                    .padding(.bottom, 16)
+            }
+            .padding(.horizontal, Theme.pageInset)
+            .padding(.top, 10)
+        }
+    }
+
+    private var installProfileRow: some View {
+        Button {
+            state.openURL(AppLinks.installProfile)
+        } label: {
+            HStack(spacing: 12) {
+                IconBadge(systemName: "person.badge.key.fill", size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Install profile")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.primary)
+                    Text("Regjistron këtë iPhone në Dope")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.textSecondary.opacity(0.6))
+            }
+            .appCard(padding: 14)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var gameSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: t("profile.game"))
@@ -66,65 +108,5 @@ struct ProfileView: View {
                 .tint(Theme.orange)
         }
         .appCard(padding: 14)
-    }
-}
-
-    var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(t("activation.title"))
-                    .font(.system(size: 20, weight: .bold))
-
-                Text(t("activation.field"))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-
-                TextField("XXXX-XXXX-XXXX", text: $activation.key)
-                    .font(.system(size: 15, weight: .medium, design: .monospaced))
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .padding(12)
-                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(Theme.border, lineWidth: 0.5)
-                    )
-
-                if let message = activation.errorMessage {
-                    Text(message)
-                        .font(.system(size: 11))
-                        .foregroundStyle(Theme.red)
-                }
-
-                Button {
-                    Task { await activation.activate() }
-                } label: {
-                    HStack(spacing: 8) {
-                        if activation.isBusy {
-                            ProgressView()
-                                .tint(.white)
-                                .scaleEffect(0.75)
-                        }
-                        Text(t("activation.button"))
-                    }
-                }
-                .buttonStyle(PrimaryButtonStyle(enabled: !activation.isBusy))
-                .disabled(activation.isBusy)
-
-                Spacer()
-            }
-            .padding(Theme.pageInset)
-            .padding(.top, 8)
-            .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(t("common.close")) { dismiss() }
-                        .foregroundStyle(Theme.orange)
-                }
-            }
-        }
-        .presentationDetents([.medium])
     }
 }
