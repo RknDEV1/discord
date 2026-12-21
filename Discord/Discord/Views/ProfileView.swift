@@ -4,24 +4,6 @@ struct ProfileView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.t) private var t
 
-    var body: some View {
-    ScrollView(showsIndicators: false) {
-        VStack(spacing: 14) {
-            installProfileRow
-            gameSection
-            noticesRow
-            musicRow
-
-            Text(String(format: t("home.footer"), state.version))
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(Theme.textSecondary.opacity(0.7))
-                .padding(.bottom, 16)
-        }
-        .padding(.horizontal, Theme.pageInset)
-        .padding(.top, 10)
-    }
-}
-
     private var gameSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: t("profile.game"))
