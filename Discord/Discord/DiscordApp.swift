@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct DiscordApp: App {
     @StateObject private var state = AppState()
-    @State private var phase: LaunchPhase = .splash
+    @State private var phase: LaunchPhase = .main
 
     init() {
         setupLogCapture()
