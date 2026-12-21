@@ -185,9 +185,9 @@ struct GameView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(state.selectedGame.displayName)
                     .font(.system(size: 18, weight: .bold))
-                Text(state.activation.isActivated ? t("game.ready") : t("game.locked"))
+                Text(t("game.ready"))
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(state.activation.isActivated ? Theme.green : Theme.orange)
+                    .foregroundStyle(Theme.green)
             }
 
             Spacer(minLength: 4)
